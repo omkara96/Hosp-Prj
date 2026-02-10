@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>Doctor Dashboard</h2>
+        <p class="lead">Welcome, Dr. {{ current_user.doctor_profile.specialization if current_user.doctor_profile else 'Doctor' }}</p>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.total_patients }}</h4>
+                        <p class="mb-0">Total Patients</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.completed_appointments }}</h4>
+                        <p class="mb-0">Completed</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.pending_appointments }}</h4>
+                        <p class="mb-0">Upcoming</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h4>{{ stats.today_appointments_count }}</h4>
+                        <p class="mb-0">Today's Schedule</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-day fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-2">
+                        <a href="{{ url_for('doctor.appointments') }}" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="fas fa-calendar-alt"></i><br>
+                            My Appointments
+                        </a>
+                    </div>
+                    <div class="col-md-2">
+                        <a href="{{ url_for('appointment.book_for_patient') }}" class="btn btn-outline-success w-100 mb-2">
+                            <i class="fas fa-plus-circle"></i><br>
+                            Book Appointment
+                        </a>
+                    </div>
+                    <div class="col-md-2">
+                        <a href="{{ url_for('doctor.patients') }}" class="btn btn-outline-info w-100 mb-2">
+                            <i class="fas fa-users"></i><br>
+                            My Patients
+                        </a>
+                    </div>
+                    <div class="col-md-2">
+                        <a href="{{ url_for('doctor.medical_records') }}" class="btn btn-outline-warning w-100 mb-2">
+                            <i class="fas fa-file-medical"></i><br>
+                            Medical Records
+                        </a>
+                    </div>
+                    <div class="col-md-2">
+                        <a href="{{ url_for('doctor.appointments', status='scheduled') }}" class="btn btn-outline-secondary w-100 mb-2">
+                            <i class="fas fa-list"></i><br>
+                            Scheduled
+                        </a>
+                    </div>
+                    <div class="col-md-2">
+                        <a href="{{ url_for('main.profile') }}" class="btn btn-outline-dark w-100 mb-2">
+                            <i class="fas fa-user-cog"></i><br>
+                            Profile Settings
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Today's Schedule -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Today's Schedule</h5>
+                <a href="{{ url_for('doctor.appointments', date='today') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if today_appointments %}
+                <div class="list-group list-group-flush">
+                    {% for appointment in today_appointments %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">{{ appointment.patient.user.username }}</h6>
+                            <p class="mb-1 text-muted">{{ appointment.appointment_date.strftime('%I:%M %p') }}</p>
+                            <small class="text-muted">{{ appointment.duration }} minutes</small>
+                        </div>
+                        <div>
+                            {% if appointment.status.value == 'SCHEDULED' %}
+                                <span class="badge bg-primary text-white">Scheduled</span>
+                            {% elif appointment.status.value == 'COMPLETED' %}
+                                <span class="badge bg-success text-white">Completed</span>
+                            {% elif appointment.status.value == 'CANCELLED' %}
+                                <span class="badge bg-danger text-white">Cancelled</span>
+                            {% elif appointment.status.value == 'NO_SHOW' %}
+                                <span class="badge bg-warning text-dark">No Show</span>
+                            {% else %}
+                                <span class="badge bg-secondary text-white">{{ appointment.status.value }}</span>
+                            {% endif %}
+                            <div class="btn-group btn-group-sm ms-2">
+                                <a href="{{ url_for('appointment.view_appointment', appointment_id=appointment.id) }}" class="btn btn-outline-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if appointment.status.value == 'SCHEDULED' %}
+                                <a href="{{ url_for('appointment.complete_appointment', appointment_id=appointment.id) }}" class="btn btn-outline-success" title="Complete">
+                                    <i class="fas fa-check"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-calendar-day fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No appointments scheduled for today</p>
+                    <a href="{{ url_for('appointment.book_for_patient') }}" class="btn btn-primary btn-sm">
+                        Schedule Appointment
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Upcoming Appointments -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Upcoming Appointments</h5>
+                <a href="{{ url_for('doctor.appointments', date='week') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if upcoming_appointments %}
+                <div class="list-group list-group-flush">
+                    {% for appointment in upcoming_appointments %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">{{ appointment.patient.user.username }}</h6>
+                            <p class="mb-1 text-muted">{{ appointment.appointment_date.strftime('%m/%d/%Y %I:%M %p') }}</p>
+                            <small class="text-muted">{{ appointment.duration }} minutes</small>
+                        </div>
+                        <div>
+                            <span class="badge badge-{{ 'success' if appointment.status.value == 'COMPLETED' else 'warning' if appointment.status.value == 'SCHEDULED' else 'danger' }}">
+                                {{ appointment.status.value }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-calendar-week fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No upcoming appointments</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Patients and Medical Records -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Patients</h5>
+                <a href="{{ url_for('doctor.patients') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_patients %}
+                <div class="list-group list-group-flush">
+                    {% for patient in recent_patients %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-1">{{ patient.user.username }}</h6>
+                            <p class="mb-1 text-muted">{{ patient.user.email }}</p>
+                            <small class="text-muted">{{ patient.phone if patient.phone else 'No phone' }}</small>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('doctor.patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-outline-primary">
+                                View
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-users fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No recent patients</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Medical Records -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Medical Records</h5>
+                <a href="{{ url_for('doctor.medical_records') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_records %}
+                <div class="list-group list-group-flush">
+                    {% for record in recent_records %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ record.patient.user.username }}</h6>
+                            <small>{{ record.record_date.strftime('%m/%d/%Y') }}</small>
+                        </div>
+                        <p class="mb-1">{{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}</p>
+                        <small class="text-muted">{{ record.treatment[:30] if record.treatment else 'No treatment notes' }}{% if record.treatment and record.treatment|length > 30 %}...{% endif %}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-3">
+                    <i class="fas fa-file-medical fa-2x text-muted mb-2"></i>
+                    <p class="text-muted">No recent medical records</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

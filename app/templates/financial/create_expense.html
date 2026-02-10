@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Record Expense</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.category.label(class="form-label") }}
+                                    {{ form.category(class="form-select") }}
+                                    {% if form.category.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.category.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.amount.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.amount(class="form-control", step="0.01") }}
+                                    </div>
+                                    {% if form.amount.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.amount.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.vendor.label(class="form-label") }}
+                                    {{ form.vendor(class="form-control", placeholder="Vendor or supplier name") }}
+                                    <small class="form-text text-muted">Optional</small>
+                                    {% if form.vendor.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.vendor.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.expense_date.label(class="form-label") }}
+                                    {{ form.expense_date(class="form-control") }}
+                                    {% if form.expense_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.expense_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.receipt_number.label(class="form-label") }}
+                            {{ form.receipt_number(class="form-control", placeholder="Receipt or invoice number") }}
+                            <small class="form-text text-muted">Optional - for record keeping</small>
+                            {% if form.receipt_number.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.receipt_number.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.description.label(class="form-label") }}
+                            {{ form.description(class="form-control", rows="3", placeholder="Detailed description of the expense...") }}
+                            {% if form.description.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.description.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('financial.expense_list') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Expense List
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Common Expense Examples -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6>Common Expense Examples</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Medical Equipment:</strong>
+                            <ul class="list-unstyled">
+                                <li>• Stethoscopes, Blood pressure monitors</li>
+                                <li>• X-ray equipment, Ultrasound machines</li>
+                                <li>• Surgical instruments</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Utilities & Operations:</strong>
+                            <ul class="list-unstyled">
+                                <li>• Electricity, Water, Internet</li>
+                                <li>• Office supplies, Cleaning supplies</li>
+                                <li>• Maintenance and repairs</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set default date to today
+document.addEventListener('DOMContentLoaded', function() {
+    const dateField = document.getElementById('expense_date');
+    if (!dateField.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateField.value = today;
+    }
+});
+</script>
+{% endblock %}

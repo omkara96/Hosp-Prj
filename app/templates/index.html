@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="jumbotron bg-light p-5 rounded">
+            <h1 class="display-4">Welcome to Hospital Management System</h1>
+            <p class="lead">Streamline your hospital operations with our comprehensive management solution.</p>
+            <hr class="my-4">
+            <p>Manage patients, doctors, appointments, and financial operations all in one place.</p>
+            {% if not current_user.is_authenticated %}
+                <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}" role="button">Get Started</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if not current_user.is_authenticated %}
+<div class="row mt-5">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Patient Management</h5>
+                <p class="card-text">Comprehensive patient record management with medical history tracking.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Appointment Scheduling</h5>
+                <p class="card-text">Efficient appointment booking and management system.</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Financial Tracking</h5>
+                <p class="card-text">Complete financial management with billing and reporting.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

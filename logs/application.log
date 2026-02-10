@@ -1,0 +1,6 @@
+2026-01-08 23:04:53,962 - hospital_management - INFO - <string>:9 - Test application log entry
+2026-01-08 23:04:53,963 - hospital_management - WARNING - <string>:10 - Test warning log entry
+2026-01-08 23:04:53,964 - hospital_management - ERROR - <string>:11 - Test error log entry
+2026-01-08 23:09:04,467 - hospital_management - INFO - test_logging.py:18 - Application started for testing
+2026-01-08 23:09:04,468 - hospital_management - WARNING - test_logging.py:19 - This is a test warning
+2026-01-08 23:09:04,469 - hospital_management - ERROR - test_logging.py:20 - This is a test error

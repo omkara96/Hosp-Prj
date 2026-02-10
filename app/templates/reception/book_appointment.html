@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Book New Appointment</h2>
+            <a href="{{ url_for('reception.appointments') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Appointments
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Appointment Details</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="appointmentForm">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Patient Search Section -->
+                    <div class="mb-4">
+                        <h6 class="text-primary">Step 1: Select Patient</h6>
+                        <div class="row">
+                            <div class="col-md-8">
+                                <label class="form-label">Search Patient</label>
+                                <input type="text" id="patientSearch" class="form-control" 
+                                       placeholder="Enter phone number or username to search...">
+                                <div id="patientSearchResults" class="list-group mt-2" style="display: none;"></div>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <a href="{{ url_for('reception.create_patient') }}" class="btn btn-outline-success me-2">
+                                    <i class="fas fa-user-plus"></i> Add New Patient
+                                </a>
+                                <!-- Debug button to test patient selection display -->
+                                <button type="button" class="btn btn-outline-info btn-sm" onclick="testPatientSelection()">
+                                    Test Selection
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Persistent Selected Patient Display -->
+                        <div class="mt-3">
+                            <div class="card border-primary">
+                                <div class="card-body py-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong class="text-primary">Selected Patient:</strong>
+                                            <span id="persistentPatientName" class="ms-2 text-muted">No patient selected</span>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="changePatientBtn" onclick="clearPatientSelection(event)" style="display: none;">
+                                            <i class="fas fa-edit me-1"></i>Change
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Selected Patient Display -->
+                        <div id="selectedPatient" class="mt-3" style="display: none;">
+                            <div class="alert alert-success border-start border-success border-4">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="alert-heading mb-2">
+                                            <i class="fas fa-user-check text-success me-2"></i>Patient Selected
+                                        </h6>
+                                        <p class="mb-1"><strong>Name:</strong> <span id="selectedPatientName"></span></p>
+                                        <p class="mb-0"><small class="text-muted">Ready to book appointment for this patient</small></p>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearPatientSelection(event)">
+                                        <i class="fas fa-edit me-1"></i>Change Patient
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {{ form.patient_id(id="patient_id", style="display: none;") }}
+                        {% if form.patient_id.errors %}
+                            <div class="text-danger">
+                                {% for error in form.patient_id.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <hr>
+                    
+                    <!-- Appointment Details Section -->
+                    <div class="mb-4">
+                        <h6 class="text-primary">Step 2: Appointment Details</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.doctor_id.label(class="form-label") }}
+                                    {{ form.doctor_id(class="form-select") }}
+                                    {% if form.doctor_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.doctor_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.duration.label(class="form-label") }}
+                                    {{ form.duration(class="form-select") }}
+                                    {% if form.duration.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.duration.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.appointment_date.label(class="form-label") }}
+                                    {{ form.appointment_date(class="form-control") }}
+                                    {% if form.appointment_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.appointment_time.label(class="form-label") }}
+                                    {{ form.appointment_time(class="form-control") }}
+                                    {% if form.appointment_time.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_time.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.notes.label(class="form-label") }}
+                            {{ form.notes(class="form-control", rows="3", placeholder="Any special notes or requirements...") }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.notes.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('reception.appointments') }}" class="btn btn-outline-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary" id="submitBtn" disabled>
+                            <i class="fas fa-calendar-plus"></i> Book Appointment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Set minimum date to today
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('appointment_date');
+    const today = new Date().toISOString().split('T')[0];
+    dateInput.setAttribute('min', today);
+    
+    // Add some CSS to ensure selected patient is always visible
+    const style = document.createElement('style');
+    style.textContent = `
+        #selectedPatient {
+            position: relative;
+            z-index: 10;
+        }
+        #selectedPatient.show {
+            display: block !important;
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    `;
+    document.head.appendChild(style);
+});
+
+// Patient search functionality
+let searchTimeout;
+const patientSearch = document.getElementById('patientSearch');
+const searchResults = document.getElementById('patientSearchResults');
+const selectedPatientDiv = document.getElementById('selectedPatient');
+const selectedPatientName = document.getElementById('selectedPatientName');
+const submitBtn = document.getElementById('submitBtn');
+
+patientSearch.addEventListener('input', function() {
+    clearTimeout(searchTimeout);
+    const query = this.value.trim();
+    
+    if (query.length < 2) {
+        searchResults.style.display = 'none';
+        return;
+    }
+    
+    searchTimeout = setTimeout(() => {
+        fetch(`{{ url_for('reception.search_patients') }}?q=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                displaySearchResults(data);
+            })
+            .catch(error => {
+                console.error('Search error:', error);
+            });
+    }, 300);
+});
+
+function displaySearchResults(patients) {
+    searchResults.innerHTML = '';
+    
+    if (patients.length === 0) {
+        searchResults.innerHTML = '<div class="list-group-item text-muted">No patients found</div>';
+    } else {
+        patients.forEach(patient => {
+            const item = document.createElement('div');
+            item.className = 'list-group-item list-group-item-action';
+            
+            const selectBtn = document.createElement('button');
+            selectBtn.type = 'button';
+            selectBtn.className = 'btn btn-sm btn-primary';
+            selectBtn.textContent = 'Select';
+            selectBtn.addEventListener('click', (event) => selectPatient(event, patient.id, patient.display_text));
+            
+            item.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${patient.username}</strong><br>
+                        <small class="text-muted">${patient.phone} - ${patient.email}</small>
+                    </div>
+                </div>
+            `;
+            
+            // Append the button to the item
+            item.querySelector('.d-flex').appendChild(selectBtn);
+            searchResults.appendChild(item);
+        });
+    }
+    
+    searchResults.style.display = 'block';
+}
+
+function selectPatient(event, patientId, displayText) {
+    console.log('=== PATIENT SELECTION DEBUG ===');
+    console.log('Event:', event);
+    console.log('Patient ID:', patientId);
+    console.log('Display Text:', displayText);
+    
+    const patientIdField = document.getElementById('patient_id');
+    const selectedPatientDiv = document.getElementById('selectedPatient');
+    const selectedPatientName = document.getElementById('selectedPatientName');
+    const persistentPatientName = document.getElementById('persistentPatientName');
+    const changePatientBtn = document.getElementById('changePatientBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    console.log('Patient ID Field:', patientIdField);
+    console.log('Persistent Patient Name:', persistentPatientName);
+    console.log('Change Patient Button:', changePatientBtn);
+    console.log('Submit Button:', submitBtn);
+    
+    if (!patientIdField) {
+        console.error('Patient ID field not found');
+        return;
+    }
+    
+    if (!persistentPatientName) {
+        console.error('Persistent patient name span not found');
+        return;
+    }
+    
+    // Prevent the click outside event from immediately hiding the selection
+    event.stopPropagation();
+    event.preventDefault();
+    
+    // Set the form values
+    patientIdField.value = patientId;
+    
+    // Update persistent display
+    persistentPatientName.textContent = displayText;
+    persistentPatientName.className = 'ms-2 text-success fw-bold';
+    
+    // Show change button
+    if (changePatientBtn) {
+        changePatientBtn.style.display = 'inline-block';
+    }
+    
+    console.log('Patient ID field value set to:', patientIdField.value);
+    console.log('Persistent patient name text set to:', persistentPatientName.textContent);
+    
+    // Hide search results
+    searchResults.style.display = 'none';
+    patientSearch.value = '';
+    
+    // Enable submit button
+    if (submitBtn) {
+        submitBtn.disabled = false;
+        console.log('Submit button enabled');
+    }
+    
+    console.log('=== END PATIENT SELECTION DEBUG ===');
+}
+
+function clearPatientSelection(event) {
+    // Prevent event bubbling to avoid triggering document click handler
+    if (event) {
+        event.stopPropagation();
+        event.preventDefault();
+    }
+    
+    const patientIdField = document.getElementById('patient_id');
+    const persistentPatientName = document.getElementById('persistentPatientName');
+    const changePatientBtn = document.getElementById('changePatientBtn');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    // Clear form field
+    patientIdField.value = '';
+    
+    // Reset persistent display
+    persistentPatientName.textContent = 'No patient selected';
+    persistentPatientName.className = 'ms-2 text-muted';
+    
+    // Hide change button
+    if (changePatientBtn) {
+        changePatientBtn.style.display = 'none';
+    }
+    
+    // Disable submit button
+    if (submitBtn) {
+        submitBtn.disabled = true;
+    }
+    
+    // Clear search
+    patientSearch.value = '';
+    
+    console.log('Patient selection cleared'); // Debug log
+}
+
+// Test function to manually show patient selection
+function testPatientSelection() {
+    console.log('=== TESTING PATIENT SELECTION ===');
+    const persistentPatientName = document.getElementById('persistentPatientName');
+    const changePatientBtn = document.getElementById('changePatientBtn');
+    const patientIdField = document.getElementById('patient_id');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    // Set test values
+    patientIdField.value = '999';
+    persistentPatientName.textContent = 'Test Patient - 123-456-7890';
+    persistentPatientName.className = 'ms-2 text-success fw-bold';
+    
+    // Show change button
+    if (changePatientBtn) {
+        changePatientBtn.style.display = 'inline-block';
+    }
+    
+    // Enable submit button
+    if (submitBtn) {
+        submitBtn.disabled = false;
+    }
+    
+    console.log('Test patient selection displayed in persistent view');
+    console.log('Patient name:', persistentPatientName.textContent);
+    console.log('Change button visible:', changePatientBtn.style.display);
+}
+
+// Hide search results when clicking outside, but not the selected patient display
+document.addEventListener('click', function(event) {
+    console.log('Document click detected:', event.target);
+    
+    const isClickInsideSearch = patientSearch && patientSearch.contains(event.target);
+    const isClickInsideResults = searchResults && searchResults.contains(event.target);
+    const isClickInsideSelected = selectedPatientDiv && selectedPatientDiv.contains(event.target);
+    const isChangeButton = event.target.closest('button') && event.target.textContent.includes('Change Patient');
+    const isTestButton = event.target.textContent.includes('Test Selection');
+    
+    console.log('Click analysis:', {
+        isClickInsideSearch,
+        isClickInsideResults,
+        isClickInsideSelected,
+        isChangeButton,
+        isTestButton
+    });
+    
+    // Only hide search results if clicking outside the search area and not on change button
+    if (!isClickInsideSearch && !isClickInsideResults && !isClickInsideSelected && !isChangeButton && !isTestButton) {
+        console.log('Hiding search results due to outside click');
+        if (searchResults) {
+            searchResults.style.display = 'none';
+        }
+    } else {
+        console.log('Not hiding search results - click was inside relevant area');
+    }
+});
+</script>
+{% endblock %}

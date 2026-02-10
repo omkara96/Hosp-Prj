@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Patient Billing</h2>
+            <a href="{{ url_for('financial.create_billing') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Create New Bill
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="status" class="form-label">Payment Status</label>
+                        <select name="status" id="status" class="form-select">
+                            <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+                            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                            <option value="partial" {% if status_filter == 'partial' %}selected{% endif %}>Partial</option>
+                            <option value="paid" {% if status_filter == 'paid' %}selected{% endif %}>Paid</option>
+                            <option value="overdue" {% if status_filter == 'overdue' %}selected{% endif %}>Overdue</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">&nbsp;</label>
+                        <div>
+                            <button type="submit" class="btn btn-primary">Filter</button>
+                            <a href="{{ url_for('reception.billing') }}" class="btn btn-outline-secondary">Clear</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Billing Records Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                {% if billing_records.items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Patient</th>
+                                    <th>Description</th>
+                                    <th>Total Amount</th>
+                                    <th>Paid Amount</th>
+                                    <th>Outstanding</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for billing in billing_records.items %}
+                                <tr>
+                                    <td>{{ billing.billing_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        <strong>{{ billing.patient.user.username }}</strong><br>
+                                        <small class="text-muted">{{ billing.patient.user.email }}</small>
+                                    </td>
+                                    <td>
+                                        {% if billing.appointment %}
+                                            Appointment with Dr. {{ billing.appointment.doctor.user.username }}<br>
+                                            <small class="text-muted">{{ billing.appointment.appointment_date.strftime('%Y-%m-%d %H:%M') }}</small>
+                                        {% else %}
+                                            General Billing
+                                        {% endif %}
+                                    </td>
+                                    <td>₹{{ "%.2f"|format(billing.total_amount) }}</td>
+                                    <td>₹{{ "%.2f"|format(billing.paid_amount) }}</td>
+                                    <td>
+                                        <strong class="{% if billing.outstanding_balance > 0 %}text-danger{% else %}text-success{% endif %}">
+                                            ₹{{ "%.2f"|format(billing.outstanding_balance) }}
+                                        </strong>
+                                    </td>
+                                    <td>
+                                        {% if billing.payment_status.value == 'PAID' %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% elif billing.payment_status.value == 'PARTIAL' %}
+                                            <span class="badge bg-warning">Partial</span>
+                                        {% elif billing.payment_status.value == 'OVERDUE' %}
+                                            <span class="badge bg-danger">Overdue</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('financial.billing_detail', id=billing.id) }}" 
+                                               class="btn btn-outline-primary" title="View Details">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            {% if billing.outstanding_balance > 0 %}
+                                            <a href="{{ url_for('reception.process_payment', billing_id=billing.id) }}" 
+                                               class="btn btn-outline-success" title="Process Payment">
+                                                <i class="fas fa-credit-card"></i>
+                                            </a>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if billing_records.pages > 1 %}
+                    <nav aria-label="Billing pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if billing_records.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('reception.billing', page=billing_records.prev_num, status=status_filter) }}">Previous</a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for page_num in billing_records.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != billing_records.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('reception.billing', page=page_num, status=status_filter) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if billing_records.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('reception.billing', page=billing_records.next_num, status=status_filter) }}">Next</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-file-invoice-dollar fa-3x text-muted mb-3"></i>
+                        <h5>No billing records found</h5>
+                        <p class="text-muted">Try adjusting your filters or create a new bill.</p>
+                        <a href="{{ url_for('financial.create_billing') }}" class="btn btn-primary">Create New Bill</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

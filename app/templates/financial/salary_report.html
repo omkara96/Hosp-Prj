@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Salary Report</h2>
+                <a href="{{ url_for('financial.dashboard') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Pay Period Filter -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="pay_period" class="form-label">Pay Period</label>
+                            <input type="text" name="pay_period" id="pay_period" class="form-control" 
+                                   value="{{ pay_period }}" placeholder="e.g., 2024-01, Q1-2024">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary d-block">Generate Report</button>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" onclick="window.print()" class="btn btn-outline-secondary d-block">
+                                <i class="fas fa-print"></i> Print
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h3>{{ salary_summary.total_employees }}</h3>
+                            <p class="mb-0">Employees</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h3>₹{{ "%.2f"|format(salary_summary.total_base_salary) }}</h3>
+                            <p class="mb-0">Base Salaries</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h3>₹{{ "%.2f"|format(salary_summary.total_bonus) }}</h3>
+                            <p class="mb-0">Total Bonuses</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h3>₹{{ "%.2f"|format(salary_summary.total_net_salary) }}</h3>
+                            <p class="mb-0">Net Payroll</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Salary Breakdown -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Salary Breakdown</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <div class="card bg-light">
+                                        <div class="card-body">
+                                            <h6>Payroll Summary</h6>
+                                            <div class="row">
+                                                <div class="col-8">Base Salaries:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_base_salary) }}</div>
+                                            </div>
+                                            <div class="row text-success">
+                                                <div class="col-8">+ Bonuses:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_bonus) }}</div>
+                                            </div>
+                                            <div class="row text-danger">
+                                                <div class="col-8">- Deductions:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_deductions) }}</div>
+                                            </div>
+                                            <hr>
+                                            <div class="row fw-bold">
+                                                <div class="col-8">Net Payroll:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_net_salary) }}</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card bg-light">
+                                        <div class="card-body">
+                                            <h6>Average Compensation</h6>
+                                            {% if salary_summary.total_employees > 0 %}
+                                            <div class="row">
+                                                <div class="col-8">Avg Base Salary:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_base_salary / salary_summary.total_employees) }}</div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-8">Avg Bonus:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_bonus / salary_summary.total_employees) }}</div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-8">Avg Net Salary:</div>
+                                                <div class="col-4 text-end">₹{{ "%.2f"|format(salary_summary.total_net_salary / salary_summary.total_employees) }}</div>
+                                            </div>
+                                            {% else %}
+                                            <p class="text-muted">No salary data available</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Recent Salary Payments</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_salaries %}
+                            {% for salary in recent_salaries %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <strong>{{ salary.employee.username }}</strong>
+                                    <br><small class="text-muted">{{ salary.pay_period }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <strong>₹{{ "%.2f"|format(salary.net_salary) }}</strong>
+                                    <br><small class="text-muted">{{ salary.employee.role.value }}</small>
+                                </div>
+                            </div>
+                            {% if not loop.last %}<hr>{% endif %}
+                            {% endfor %}
+                            {% else %}
+                            <p class="text-muted">No recent salary payments</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .btn, .navbar, .footer {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #ddd !important;
+        box-shadow: none !important;
+    }
+    
+    body {
+        background: white !important;
+    }
+}
+</style>
+{% endblock %}

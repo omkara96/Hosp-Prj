@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field, render_form, render_validation_summary, render_form_section %}
+
+{% block title %}Book Appointment{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="card-title mb-0 d-flex align-items-center">
+                        <i class="fas fa-calendar-plus me-2"></i>
+                        Book New Appointment
+                    </h3>
+                </div>
+                <div class="card-body p-4">
+                    {{ render_validation_summary(form) }}
+                    
+                    {% call render_form(form, class="needs-validation", novalidate=true, id="appointmentForm") %}
+                        <!-- Patient and Doctor Selection -->
+                        {% call render_form_section("Patient & Doctor Information", "", "users", false, "patient_doctor_section") %}
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {{ render_field(form.patient_id, 
+                                        help_text="Select the patient for this appointment") }}
+                                </div>
+                                <div class="col-md-6">
+                                    {{ render_field(form.doctor_id, 
+                                        help_text="Choose the doctor for consultation",
+                                        field_class="",
+                                        **{"data-bs-toggle": "tooltip", "title": "Fee will be calculated automatically"}) }}
+                                </div>
+                            </div>
+                            
+                            <!-- Fee Display -->
+                            <div class="alert alert-info fee-display" style="display: none;">
+                                <i class="fas fa-dollar-sign me-2"></i>
+                                <span class="fee-amount">Consultation fee will be calculated based on doctor and duration</span>
+                            </div>
+                        {% endcall %}
+                        
+                        <!-- Appointment Scheduling -->
+                        {% call render_form_section("Appointment Schedule", "", "calendar", false, "schedule_section") %}
+                            <div class="row">
+                                <div class="col-md-4">
+                                    {{ render_field(form.appointment_date, 
+                                        help_text="Select appointment date (today or future)",
+                                        **{"data-bs-toggle": "tooltip", "title": "Available slots will update based on selected date"}) }}
+                                </div>
+                                <div class="col-md-4">
+                                    {{ render_field(form.appointment_time, 
+                                        help_text="Choose from available time slots") }}
+                                    
+                                    <!-- Time slot availability indicator -->
+                                    <div class="time-slots-info mt-2" style="display: none;">
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>
+                                            <span class="available-slots-count">0</span> slots available
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    {{ render_field(form.duration, 
+                                        help_text="Appointment duration affects the fee") }}
+                                </div>
+                            </div>
+                            
+                            <!-- Doctor availability calendar (placeholder for future enhancement) -->
+                            <div class="availability-calendar mt-3" style="display: none;">
+                                <h6 class="text-muted">
+                                    <i class="fas fa-calendar-alt me-2"></i>
+                                    Doctor Availability This Week
+                                </h6>
+                                <div class="calendar-placeholder bg-light p-3 rounded text-center">
+                                    <small class="text-muted">Calendar view will be available in future updates</small>
+                                </div>
+                            </div>
+                        {% endcall %}
+                        
+                        <!-- Additional Information -->
+                        {% call render_form_section("Additional Information", "", "sticky-note", true, "notes_section") %}
+                            {{ render_field(form.notes, 
+                                help_text="Optional notes about the appointment (symptoms, special requirements, etc.)",
+                                **{"data-auto-resize": "true", "rows": "3"}) }}
+                            
+                            <div class="alert alert-warning" role="alert">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Important:</strong> 
+                                Please arrive 15 minutes before your scheduled appointment time. 
+                                Bring a valid ID and insurance information if applicable.
+                            </div>
+                        {% endcall %}
+                        
+                        <!-- Form Actions -->
+                        <div class="form-actions d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                            <div class="form-actions-left">
+                                <a href="{{ url_for('appointment.view_appointments') }}" 
+                                   class="btn btn-outline-secondary">
+                                    <i class="fas fa-arrow-left me-1"></i> Back to Appointments
+                                </a>
+                            </div>
+                            
+                            <div class="form-actions-right d-flex gap-2">
+                                <button type="button" class="btn btn-outline-primary" id="previewBtn">
+                                    <i class="fas fa-eye me-1"></i> Preview
+                                </button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-calendar-check me-1"></i> Book Appointment
+                                </button>
+                            </div>
+                        </div>
+                    {% endcall %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Preview Modal -->
+<div class="modal fade" id="appointmentPreviewModal" tabindex="-1" aria-labelledby="appointmentPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="appointmentPreviewModalLabel">
+                    <i class="fas fa-eye me-2"></i>
+                    Appointment Preview
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="appointment-preview-content">
+                    <!-- Content will be populated by JavaScript -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-edit me-1"></i> Edit
+                </button>
+                <button type="button" class="btn btn-primary" id="confirmBookingBtn">
+                    <i class="fas fa-check me-1"></i> Confirm Booking
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const doctorSelect = document.getElementById('doctorSelect') || document.querySelector('select[name="doctor_id"]');
+    const appointmentDate = document.getElementById('appointmentDate') || document.querySelector('input[name="appointment_date"]');
+    const appointmentTime = document.getElementById('appointmentTime') || document.querySelector('input[name="appointment_time"]');
+    const durationSelect = document.querySelector('select[name="duration"]');
+    const feeDisplay = document.querySelector('.fee-display');
+    const previewBtn = document.getElementById('previewBtn');
+    const confirmBookingBtn = document.getElementById('confirmBookingBtn');
+    
+    // Set minimum date to today
+    if (appointmentDate) {
+        const today = new Date().toISOString().split('T')[0];
+        appointmentDate.min = today;
+    }
+    
+    // Update available slots and fee when selections change
+    function updateAppointmentInfo() {
+        updateAvailableSlots();
+        updateFeeCalculation();
+    }
+    
+    function updateAvailableSlots() {
+        const doctorId = doctorSelect?.value;
+        const date = appointmentDate?.value;
+        
+        if (doctorId && doctorId !== '0' && date && appointmentTime) {
+            fetch(`/appointment/api/doctor-availability/${doctorId}/${date}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Clear current time options
+                        appointmentTime.innerHTML = '<option value="">Select Time</option>';
+                        
+                        // Add available slots
+                        data.available_slots.forEach(slot => {
+                            const option = document.createElement('option');
+                            option.value = slot;
+                            option.textContent = formatTimeSlot(slot);
+                            appointmentTime.appendChild(option);
+                        });
+                        
+                        // Update slots info
+                        const slotsInfo = document.querySelector('.time-slots-info');
+                        const slotsCount = document.querySelector('.available-slots-count');
+                        if (slotsInfo && slotsCount) {
+                            slotsCount.textContent = data.available_slots.length;
+                            slotsInfo.style.display = 'block';
+                        }
+                        
+                        if (data.available_slots.length === 0) {
+                            const option = document.createElement('option');
+                            option.value = '';
+                            option.textContent = 'No available slots';
+                            option.disabled = true;
+                            appointmentTime.appendChild(option);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching availability:', error);
+                    showAlert('Failed to load available time slots', 'danger');
+                });
+        }
+    }
+    
+    function updateFeeCalculation() {
+        const doctorId = doctorSelect?.value;
+        const duration = durationSelect?.value;
+        
+        if (doctorId && doctorId !== '0' && duration && feeDisplay) {
+            fetch(`/api/doctors/${doctorId}/fee?duration=${duration}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const feeAmount = document.querySelector('.fee-amount');
+                        if (feeAmount) {
+                            feeAmount.textContent = `Consultation Fee: $${data.fee.toFixed(2)}`;
+                            feeDisplay.style.display = 'block';
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error calculating fee:', error);
+                });
+        }
+    }
+    
+    function formatTimeSlot(time) {
+        const [hours, minutes] = time.split(':');
+        const hour = parseInt(hours);
+        const ampm = hour >= 12 ? 'PM' : 'AM';
+        const displayHour = hour % 12 || 12;
+        return `${displayHour}:${minutes} ${ampm}`;
+    }
+    
+    function showAlert(message, type = 'info') {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+        alertDiv.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        
+        const cardBody = document.querySelector('.card-body');
+        cardBody.insertBefore(alertDiv, cardBody.firstChild);
+        
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+        }, 5000);
+    }
+    
+    // Event listeners
+    if (doctorSelect) {
+        doctorSelect.addEventListener('change', updateAppointmentInfo);
+    }
+    
+    if (appointmentDate) {
+        appointmentDate.addEventListener('change', updateAppointmentInfo);
+    }
+    
+    if (durationSelect) {
+        durationSelect.addEventListener('change', updateFeeCalculation);
+    }
+    
+    // Preview functionality
+    if (previewBtn) {
+        previewBtn.addEventListener('click', function() {
+            showAppointmentPreview();
+        });
+    }
+    
+    if (confirmBookingBtn) {
+        confirmBookingBtn.addEventListener('click', function() {
+            document.getElementById('appointmentForm').submit();
+        });
+    }
+    
+    function showAppointmentPreview() {
+        const formData = new FormData(document.getElementById('appointmentForm'));
+        const previewContent = document.querySelector('.appointment-preview-content');
+        
+        // Get selected option texts
+        const patientText = document.querySelector('select[name="patient_id"] option:checked')?.textContent || 'Not selected';
+        const doctorText = document.querySelector('select[name="doctor_id"] option:checked')?.textContent || 'Not selected';
+        const durationText = document.querySelector('select[name="duration"] option:checked')?.textContent || 'Not selected';
+        
+        previewContent.innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-primary">Patient Information</h6>
+                    <p class="mb-1"><strong>Patient:</strong> ${patientText}</p>
+                    <p class="mb-3"><strong>Doctor:</strong> ${doctorText}</p>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-primary">Appointment Details</h6>
+                    <p class="mb-1"><strong>Date:</strong> ${formData.get('appointment_date') || 'Not selected'}</p>
+                    <p class="mb-1"><strong>Time:</strong> ${formData.get('appointment_time') || 'Not selected'}</p>
+                    <p class="mb-3"><strong>Duration:</strong> ${durationText}</p>
+                </div>
+            </div>
+            ${formData.get('notes') ? `
+                <div class="mt-3">
+                    <h6 class="text-primary">Notes</h6>
+                    <p class="text-muted">${formData.get('notes')}</p>
+                </div>
+            ` : ''}
+            <div class="alert alert-info mt-3">
+                <i class="fas fa-info-circle me-2"></i>
+                Please review the appointment details above before confirming.
+            </div>
+        `;
+        
+        const modal = new bootstrap.Modal(document.getElementById('appointmentPreviewModal'));
+        modal.show();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,2 @@
+2026-01-08 23:04:53,964 - hospital_management - ERROR - <string>:11 - Test error log entry
+2026-01-08 23:09:04,469 - hospital_management - ERROR - test_logging.py:20 - This is a test error

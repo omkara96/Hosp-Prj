@@ -1,0 +1,432 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field, render_form, render_validation_summary, render_form_steps %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white" style="background-color: #198754 !important;">
+                <h4 class="mb-0 d-flex align-items-center" style="color: white !important; font-weight: 700;">
+                    <i class="fas fa-user-plus me-2" style="color: white !important;"></i>
+                    Create Account
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted mb-4">Create a new account to access the hospital management system.</p>
+                
+                {{ render_validation_summary(form) }}
+                
+                {% call render_form(form, class="needs-validation", novalidate=true, id="registrationForm") %}
+                    <!-- Basic Information -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ render_field(form.username, 
+                                placeholder="Choose a username",
+                                help_text="Must be 4-20 characters, letters and numbers only") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ render_field(form.email, 
+                                placeholder="your.email@example.com",
+                                help_text="We'll use this for important notifications") }}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ render_field(form.password, 
+                                placeholder="Create a strong password",
+                                help_text="Minimum 8 characters with mixed case, numbers, and symbols") }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ render_field(form.password2, 
+                                placeholder="Confirm your password",
+                                help_text="Must match the password above") }}
+                        </div>
+                    </div>
+                    
+                    {{ render_field(form.role, 
+                        help_text="Select your role in the hospital system",
+                        id="roleSelect") }}
+                    
+                    <!-- Doctor-specific fields -->
+                    <div id="doctorFields" class="role-specific-fields" style="display: none;">
+                        <div class="card border-primary mb-3">
+                            <div class="card-header bg-primary text-white" style="background-color: #0d6efd !important;">
+                                <h6 class="mb-0" style="color: white !important; font-weight: 700;">
+                                    <i class="fas fa-user-md me-2" style="color: white !important;"></i>
+                                    Doctor Information
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        {{ render_field(form.specialization, 
+                                            placeholder="e.g., Cardiology, Pediatrics",
+                                            help_text="Your medical specialization") }}
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ render_field(form.license_number, 
+                                            placeholder="e.g., MD001",
+                                            help_text="Your medical license number") }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        {{ render_field(form.consultation_fee, 
+                                            placeholder="0.00",
+                                            help_text="Your consultation fee in USD") }}
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ render_field(form.doctor_phone, 
+                                            placeholder="+1-555-0123",
+                                            help_text="Your contact phone number") }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Patient-specific fields -->
+                    <div id="patientFields" class="role-specific-fields" style="display: none;">
+                        <div class="card border-info mb-3">
+                            <div class="card-header bg-info text-white" style="background-color: #0dcaf0 !important;">
+                                <h6 class="mb-0" style="color: white !important; font-weight: 700;">
+                                    <i class="fas fa-user-injured me-2" style="color: white !important;"></i>
+                                    Patient Information
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        {{ render_field(form.date_of_birth, 
+                                            help_text="Your date of birth") }}
+                                    </div>
+                                    <div class="col-md-4">
+                                        {{ render_field(form.gender, 
+                                            help_text="Select your gender") }}
+                                    </div>
+                                    <div class="col-md-4">
+                                        {{ render_field(form.patient_phone, 
+                                            placeholder="+1-555-0123",
+                                            help_text="Your contact phone number") }}
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        {{ render_field(form.address, 
+                                            placeholder="123 Main St, City, State 12345",
+                                            help_text="Your home address",
+                                            rows="3") }}
+                                    </div>
+                                    <div class="col-md-6">
+                                        {{ render_field(form.emergency_contact, 
+                                            placeholder="John Doe - +1-555-0456",
+                                            help_text="Emergency contact person and phone") }}
+                                        {{ render_field(form.medical_history, 
+                                            placeholder="Any allergies, previous surgeries, chronic conditions...",
+                                            help_text="Brief medical history (optional)",
+                                            rows="2") }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info" role="alert">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Account Approval:</strong> 
+                        Your account will need to be approved by an administrator before you can access the system.
+                    </div>
+                    
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>
+                            {{ form.submit.label.text }}
+                        </button>
+                    </div>
+                {% endcall %}
+            </div>
+            
+            <div class="card-footer bg-light text-center">
+                <small class="text-muted">
+                    Already have an account? 
+                    <a href="{{ url_for('auth.login') }}" class="text-decoration-none fw-bold">
+                        Sign in here
+                    </a>
+                </small>
+            </div>
+        </div>
+        
+        <!-- Registration Guidelines -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Registration Guidelines
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h6 class="text-primary">Password Requirements:</h6>
+                        <ul class="small text-muted">
+                            <li>At least 8 characters long</li>
+                            <li>Include uppercase and lowercase letters</li>
+                            <li>Include at least one number</li>
+                            <li>Include at least one special character</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-primary">Account Types:</h6>
+                        <ul class="small text-muted">
+                            <li><strong>Patient:</strong> Book appointments, view medical records</li>
+                            <li><strong>Doctor:</strong> Manage patients and appointments</li>
+                            <li><strong>Reception Manager:</strong> Handle front desk operations</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-4">
+                        <h6 class="text-primary">Required Information:</h6>
+                        <ul class="small text-muted">
+                            <li><strong>Doctors:</strong> Specialization and license number required</li>
+                            <li><strong>Patients:</strong> Basic contact information</li>
+                            <li><strong>All roles:</strong> Valid email for notifications</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Force white text on card headers - fallback solution
+    const cardHeaders = document.querySelectorAll('.card-header.bg-success, .card-header.bg-primary, .card-header.bg-info');
+    cardHeaders.forEach(header => {
+        header.style.color = '#ffffff';
+        const headings = header.querySelectorAll('h1, h2, h3, h4, h5, h6');
+        const icons = header.querySelectorAll('i');
+        
+        headings.forEach(heading => {
+            heading.style.color = '#ffffff';
+            heading.style.textShadow = '1px 1px 2px rgba(0, 0, 0, 0.7)';
+            heading.style.fontWeight = '700';
+        });
+        
+        icons.forEach(icon => {
+            icon.style.color = '#ffffff';
+        });
+    });
+    
+    const roleSelect = document.getElementById('roleSelect');
+    const doctorFields = document.getElementById('doctorFields');
+    const patientFields = document.getElementById('patientFields');
+    
+    // Function to show/hide role-specific fields
+    function toggleRoleFields() {
+        const selectedRole = roleSelect.value;
+        
+        // Hide all role-specific fields first
+        doctorFields.style.display = 'none';
+        patientFields.style.display = 'none';
+        
+        // Clear validation requirements
+        clearFieldRequirements();
+        
+        // Show relevant fields based on role
+        if (selectedRole === 'DOCTOR') {
+            doctorFields.style.display = 'block';
+            setDoctorFieldRequirements();
+        } else if (selectedRole === 'PATIENT') {
+            patientFields.style.display = 'block';
+            setPatientFieldRequirements();
+        }
+    }
+    
+    // Function to set doctor field requirements
+    function setDoctorFieldRequirements() {
+        const specializationField = document.querySelector('input[name="specialization"]');
+        const licenseField = document.querySelector('input[name="license_number"]');
+        
+        if (specializationField) specializationField.required = true;
+        if (licenseField) licenseField.required = true;
+    }
+    
+    // Function to set patient field requirements
+    function setPatientFieldRequirements() {
+        // Patient fields are mostly optional, but we can make phone required
+        const phoneField = document.querySelector('input[name="patient_phone"]');
+        if (phoneField) phoneField.required = true;
+    }
+    
+    // Function to clear field requirements
+    function clearFieldRequirements() {
+        const allRoleFields = document.querySelectorAll('.role-specific-fields input, .role-specific-fields select, .role-specific-fields textarea');
+        allRoleFields.forEach(field => {
+            field.required = false;
+        });
+    }
+    
+    // Listen for role changes
+    if (roleSelect) {
+        roleSelect.addEventListener('change', toggleRoleFields);
+        // Initialize on page load
+        toggleRoleFields();
+    }
+    
+    // Add real-time username availability checking
+    const usernameField = document.querySelector('input[name="username"]');
+    if (usernameField) {
+        let checkTimeout;
+        usernameField.addEventListener('input', function() {
+            clearTimeout(checkTimeout);
+            checkTimeout = setTimeout(() => {
+                checkUsernameAvailability(this.value);
+            }, 500);
+        });
+    }
+    
+    // Add email format validation
+    const emailField = document.querySelector('input[name="email"]');
+    if (emailField) {
+        emailField.addEventListener('blur', function() {
+            validateEmailFormat(this.value);
+        });
+    }
+});
+
+function checkUsernameAvailability(username) {
+    if (username.length < 4) return;
+    
+    fetch('/auth/check-username', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('input[name="csrf_token"]').value
+        },
+        body: JSON.stringify({username: username})
+    })
+    .then(response => response.json())
+    .then(data => {
+        const usernameField = document.querySelector('input[name="username"]');
+        const feedback = usernameField.parentNode.querySelector('.username-feedback') || 
+                        createFeedbackElement(usernameField, 'username-feedback');
+        
+        if (data.available) {
+            usernameField.classList.remove('is-invalid');
+            usernameField.classList.add('is-valid');
+            feedback.className = 'valid-feedback username-feedback';
+            feedback.textContent = 'Username is available';
+        } else {
+            usernameField.classList.remove('is-valid');
+            usernameField.classList.add('is-invalid');
+            feedback.className = 'invalid-feedback username-feedback';
+            feedback.textContent = 'Username is already taken';
+        }
+    })
+    .catch(error => {
+        console.error('Error checking username:', error);
+    });
+}
+
+function validateEmailFormat(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailField = document.querySelector('input[name="email"]');
+    
+    if (email && !emailRegex.test(email)) {
+        emailField.classList.add('is-invalid');
+        emailField.classList.remove('is-valid');
+    } else if (email) {
+        emailField.classList.add('is-valid');
+        emailField.classList.remove('is-invalid');
+    }
+}
+
+function createFeedbackElement(field, className) {
+    const feedback = document.createElement('div');
+    feedback.className = className;
+    field.parentNode.appendChild(feedback);
+    return feedback;
+}
+</script>
+
+<style>
+.role-specific-fields {
+    transition: all 0.3s ease-in-out;
+}
+
+.card-header h6 {
+    margin: 0;
+}
+
+.role-specific-fields .card {
+    border-width: 2px;
+}
+
+.role-specific-fields .form-control:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Enhanced card header visibility */
+.card-header {
+    font-weight: 600;
+}
+
+.card-header h4,
+.card-header h6 {
+    font-weight: 700;
+}
+
+/* Specific fixes for registration page headers */
+.card-header.bg-success,
+.card-header.bg-primary,
+.card-header.bg-info {
+    background-image: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+}
+
+.card-header.bg-success {
+    background-color: #198754 !important;
+}
+
+.card-header.bg-primary {
+    background-color: #0d6efd !important;
+}
+
+.card-header.bg-info {
+    background-color: #0dcaf0 !important;
+}
+
+/* Force white text on all colored card headers */
+.bg-success *,
+.bg-primary *,
+.bg-info * {
+    color: white !important;
+}
+
+/* Specific overrides for registration page headers */
+.card-header.bg-success h4,
+.card-header.bg-success h4 *,
+.card-header.bg-primary h6,
+.card-header.bg-primary h6 *,
+.card-header.bg-info h6,
+.card-header.bg-info h6 * {
+    color: #ffffff !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Override Bootstrap's text-white class if it's not working */
+.text-white,
+.text-white * {
+    color: #ffffff !important;
+}
+
+/* Specific targeting for the registration form headers */
+#registrationForm .card-header h4,
+#registrationForm .card-header h6,
+#registrationForm .card-header i {
+    color: #ffffff !important;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+</style>
+{% endblock %}

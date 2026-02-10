@@ -1,0 +1,377 @@
+{# Table Macros for Enhanced Data Tables #}
+
+{# Render an enhanced data table with sorting, filtering, and pagination #}
+{% macro render_data_table(data, columns, table_id="", options={}) %}
+    {% set default_options = {
+        'sortable': true,
+        'searchable': true,
+        'filterable': false,
+        'paginated': true,
+        'page_size': 10,
+        'bulk_actions': false,
+        'expandable': false,
+        'responsive': true,
+        'striped': true,
+        'hover': true,
+        'class': ''
+    } %}
+    {% set table_options = default_options | merge(options) %}
+    
+    <div class="enhanced-table-container">
+        <table 
+            {% if table_id %}id="{{ table_id }}"{% endif %}
+            class="table {{ 'table-striped' if table_options.striped }} {{ 'table-hover' if table_options.hover }} {{ table_options.class }}"
+            data-table
+            {% if table_options.sortable %}data-sortable="true"{% endif %}
+            {% if table_options.searchable %}data-searchable="true"{% endif %}
+            {% if table_options.filterable %}data-filterable="true"{% endif %}
+            {% if table_options.paginated %}data-paginated="true"{% endif %}
+            {% if table_options.page_size %}data-page-size="{{ table_options.page_size }}"{% endif %}
+            {% if table_options.bulk_actions %}data-bulk-actions="true"{% endif %}
+            {% if table_options.expandable %}data-expandable="true"{% endif %}
+        >
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                        <th 
+                            {% if column.sortable %}data-sortable="{{ column.sort_type or 'text' }}"{% endif %}
+                            {% if column.filterable %}data-filter="{{ column.filter_type or 'select' }}"{% endif %}
+                            {% if column.class %}class="{{ column.class }}"{% endif %}
+                            {% if column.width %}style="width: {{ column.width }}"{% endif %}
+                        >
+                            {{ column.title }}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                    <tr 
+                        {% if row.id %}data-id="{{ row.id }}"{% endif %}
+                        {% if row.expandable %}data-expandable="{{ row.expandable }}"{% endif %}
+                        {% if row.class %}class="{{ row.class }}"{% endif %}
+                    >
+                        {% for column in columns %}
+                            <td 
+                                {% if column.sort_value %}data-sort="{{ row[column.sort_value] }}"{% endif %}
+                                {% if column.class %}class="{{ column.class }}"{% endif %}
+                            >
+                                {% if column.template %}
+                                    {{ column.template(row) | safe }}
+                                {% else %}
+                                    {{ row[column.field] }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{# Render a simple responsive table #}
+{% macro render_simple_table(data, headers, table_class="table table-striped table-hover") %}
+    <div class="table-responsive">
+        <table class="{{ table_class }}">
+            <thead>
+                <tr>
+                    {% for header in headers %}
+                        <th>{{ header }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                    <tr>
+                        {% for cell in row %}
+                            <td>{{ cell }}</td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{# Render a table with action buttons #}
+{% macro render_action_table(data, columns, actions, table_id="") %}
+    <div class="table-responsive">
+        <table 
+            {% if table_id %}id="{{ table_id }}"{% endif %}
+            class="table table-striped table-hover"
+            data-table
+            data-sortable="true"
+            data-searchable="true"
+        >
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                        <th 
+                            {% if column.sortable %}data-sortable="{{ column.sort_type or 'text' }}"{% endif %}
+                        >
+                            {{ column.title }}
+                        </th>
+                    {% endfor %}
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                    <tr data-id="{{ row.id }}">
+                        {% for column in columns %}
+                            <td>
+                                {% if column.template %}
+                                    {{ column.template(row) | safe }}
+                                {% else %}
+                                    {{ row[column.field] }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                        <td class="text-end">
+                            <div class="table-actions">
+                                {% for action in actions %}
+                                    {% if not action.condition or action.condition(row) %}
+                                        <a href="{{ action.url(row) }}" 
+                                           class="btn btn-sm {{ action.class or 'btn-outline-primary' }}"
+                                           {% if action.tooltip %}
+                                               data-bs-toggle="tooltip" 
+                                               title="{{ action.tooltip }}"
+                                           {% endif %}
+                                           {% if action.confirm %}
+                                               onclick="return confirm('{{ action.confirm }}')"
+                                           {% endif %}
+                                        >
+                                            {% if action.icon %}
+                                                <i class="fas fa-{{ action.icon }}"></i>
+                                            {% endif %}
+                                            {{ action.text }}
+                                        </a>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{# Render a status badge #}
+{% macro render_status_badge(status, text="") %}
+    {% set status_lower = status.lower() %}
+    {% set display_text = text or status %}
+    
+    <span class="status-badge status-{{ status_lower }}">
+        {{ display_text }}
+    </span>
+{% endmacro %}
+
+{# Render a user avatar with name #}
+{% macro render_user_cell(user) %}
+    <div class="d-flex align-items-center">
+        <div class="avatar-sm me-2">
+            {% if user.avatar %}
+                <img src="{{ user.avatar }}" alt="{{ user.name }}" class="rounded-circle" width="32" height="32">
+            {% else %}
+                <div class="avatar-placeholder rounded-circle d-flex align-items-center justify-content-center bg-primary text-white" style="width: 32px; height: 32px; font-size: 0.75rem;">
+                    {{ user.name[:2].upper() }}
+                </div>
+            {% endif %}
+        </div>
+        <div>
+            <div class="fw-medium">{{ user.name }}</div>
+            {% if user.email %}
+                <small class="text-muted">{{ user.email }}</small>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}
+
+{# Render a date cell with relative time #}
+{% macro render_date_cell(date, format="%b %d, %Y") %}
+    <div>
+        <div>{{ date.strftime(format) }}</div>
+        <small class="text-muted">{{ moment(date).fromNow() }}</small>
+    </div>
+{% endmacro %}
+
+{# Render a currency cell #}
+{% macro render_currency_cell(amount, currency="USD") %}
+    <span class="fw-medium {{ 'text-success' if amount > 0 else 'text-danger' if amount < 0 else 'text-muted' }}">
+        {{ "${:,.2f}".format(amount) }}
+    </span>
+{% endmacro %}
+
+{# Render a progress cell #}
+{% macro render_progress_cell(value, max_value=100, color="primary") %}
+    <div class="d-flex align-items-center">
+        <div class="progress flex-grow-1 me-2" style="height: 8px;">
+            <div class="progress-bar bg-{{ color }}" 
+                 role="progressbar" 
+                 style="width: {{ (value / max_value * 100) | round(1) }}%"
+                 aria-valuenow="{{ value }}" 
+                 aria-valuemin="0" 
+                 aria-valuemax="{{ max_value }}">
+            </div>
+        </div>
+        <small class="text-muted">{{ value }}/{{ max_value }}</small>
+    </div>
+{% endmacro %}
+
+{# Render a table with expandable rows #}
+{% macro render_expandable_table(data, columns, expand_template, table_id="") %}
+    <div class="table-responsive">
+        <table 
+            {% if table_id %}id="{{ table_id }}"{% endif %}
+            class="table table-striped table-hover"
+            data-table
+            data-expandable="true"
+            data-sortable="true"
+        >
+            <thead>
+                <tr>
+                    {% for column in columns %}
+                        <th 
+                            {% if column.sortable %}data-sortable="{{ column.sort_type or 'text' }}"{% endif %}
+                        >
+                            {{ column.title }}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                    <tr data-id="{{ row.id }}" data-expandable="{{ expand_template(row) }}">
+                        {% for column in columns %}
+                            <td>
+                                {% if loop.first %}
+                                    <button type="button" class="expand-toggle me-2">
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                {% endif %}
+                                {% if column.template %}
+                                    {{ column.template(row) | safe }}
+                                {% else %}
+                                    {{ row[column.field] }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{# Render a table with bulk actions #}
+{% macro render_bulk_table(data, columns, bulk_actions, table_id="") %}
+    <div class="table-responsive">
+        <table 
+            {% if table_id %}id="{{ table_id }}"{% endif %}
+            class="table table-striped table-hover"
+            data-table
+            data-bulk-actions="true"
+            data-sortable="true"
+            data-searchable="true"
+        >
+            <thead>
+                <tr>
+                    <th>
+                        <input type="checkbox" class="form-check-input select-all-checkbox">
+                        Select All
+                    </th>
+                    {% for column in columns %}
+                        <th 
+                            {% if column.sortable %}data-sortable="{{ column.sort_type or 'text' }}"{% endif %}
+                        >
+                            {{ column.title }}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                    <tr data-id="{{ row.id }}">
+                        <td>
+                            <input type="checkbox" class="form-check-input row-checkbox" value="{{ row.id }}">
+                        </td>
+                        {% for column in columns %}
+                            <td>
+                                {% if column.template %}
+                                    {{ column.template(row) | safe }}
+                                {% else %}
+                                    {{ row[column.field] }}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Bulk Actions Bar -->
+    <div class="bulk-actions">
+        <span class="bulk-actions-count">0 items selected</span>
+        <div class="bulk-actions-buttons">
+            {% for action in bulk_actions %}
+                <button type="button" 
+                        class="btn btn-sm btn-outline-light" 
+                        data-action="{{ action.name }}"
+                        {% if action.confirm %}data-confirm="{{ action.confirm }}"{% endif %}>
+                    {% if action.icon %}
+                        <i class="fas fa-{{ action.icon }} me-1"></i>
+                    {% endif %}
+                    {{ action.text }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+{% endmacro %}
+
+{# Render table loading state #}
+{% macro render_table_loading(columns_count=5) %}
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    {% for i in range(columns_count) %}
+                        <th>
+                            <div class="placeholder-glow">
+                                <span class="placeholder col-8"></span>
+                            </div>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in range(5) %}
+                    <tr>
+                        {% for j in range(columns_count) %}
+                            <td>
+                                <div class="placeholder-glow">
+                                    <span class="placeholder col-{{ [6, 8, 4, 10, 7][j % 5] }}"></span>
+                                </div>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endmacro %}
+
+{# Render empty table state #}
+{% macro render_table_empty(message="No data available", icon="inbox", action_text="", action_url="") %}
+    <div class="table-empty">
+        <i class="fas fa-{{ icon }}"></i>
+        <h6>{{ message }}</h6>
+        {% if action_text and action_url %}
+            <a href="{{ action_url }}" class="btn btn-primary btn-sm">
+                {{ action_text }}
+            </a>
+        {% endif %}
+    </div>
+{% endmacro %}

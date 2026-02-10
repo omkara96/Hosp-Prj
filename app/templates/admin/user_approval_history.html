@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Approval History: {{ user.username }}</h2>
+                <p class="lead">Complete approval and status change history for this user</p>
+            </div>
+            <div>
+                <a href="{{ url_for('admin.view_user_profile', user_id=user.id) }}" class="btn btn-primary me-2">
+                    <i class="fas fa-user"></i> View Profile
+                </a>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Users
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Summary -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-user"></i> User Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <strong>Username:</strong><br>
+                        {{ user.username }}
+                    </div>
+                    <div class="col-md-3">
+                        <strong>Email:</strong><br>
+                        {{ user.email }}
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Role:</strong><br>
+                        {% if user.role.value == 'ADMIN' %}
+                            <span class="badge bg-danger">Administrator</span>
+                        {% elif user.role.value == 'DOCTOR' %}
+                            <span class="badge bg-primary">Doctor</span>
+                        {% elif user.role.value == 'PATIENT' %}
+                            <span class="badge bg-success">Patient</span>
+                        {% elif user.role.value == 'RECEPTION_MANAGER' %}
+                            <span class="badge bg-info">Reception Manager</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Current Status:</strong><br>
+                        {% if user.approval_status.value == 'APPROVED' %}
+                            <span class="badge bg-success">Approved</span>
+                        {% elif user.approval_status.value == 'PENDING' %}
+                            <span class="badge bg-warning">Pending</span>
+                        {% elif user.approval_status.value == 'REJECTED' %}
+                            <span class="badge bg-danger">Rejected</span>
+                        {% endif %}
+                        {% if user.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-2">
+                        <strong>Created:</strong><br>
+                        <small>{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approval History -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Approval History</h5>
+                <span class="badge bg-info">{{ approval_history|length }} entries</span>
+            </div>
+            <div class="card-body">
+                {% if approval_history %}
+                <div class="timeline">
+                    {% for log in approval_history %}
+                    <div class="timeline-item">
+                        <div class="timeline-marker">
+                            {% if log.action.value == 'CREATED' %}
+                                <i class="fas fa-plus-circle text-info"></i>
+                            {% elif log.action.value == 'APPROVED' %}
+                                <i class="fas fa-check-circle text-success"></i>
+                            {% elif log.action.value == 'REJECTED' %}
+                                <i class="fas fa-times-circle text-danger"></i>
+                            {% elif log.action.value == 'DISABLED' %}
+                                <i class="fas fa-ban text-warning"></i>
+                            {% elif log.action.value == 'ENABLED' %}
+                                <i class="fas fa-play-circle text-primary"></i>
+                            {% else %}
+                                <i class="fas fa-circle text-secondary"></i>
+                            {% endif %}
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">
+                                        {% if log.action.value == 'CREATED' %}
+                                            User Account Created
+                                        {% elif log.action.value == 'APPROVED' %}
+                                            Account Approved
+                                        {% elif log.action.value == 'REJECTED' %}
+                                            Account Rejected
+                                        {% elif log.action.value == 'DISABLED' %}
+                                            Account Disabled
+                                        {% elif log.action.value == 'ENABLED' %}
+                                            Account Enabled
+                                        {% else %}
+                                            {{ log.action.value.title() }}
+                                        {% endif %}
+                                    </h6>
+                                    
+                                    {% if log.previous_status and log.new_status %}
+                                    <p class="mb-1">
+                                        <small class="text-muted">
+                                            Status changed from <strong>{{ log.previous_status }}</strong> to <strong>{{ log.new_status }}</strong>
+                                        </small>
+                                    </p>
+                                    {% elif log.new_status %}
+                                    <p class="mb-1">
+                                        <small class="text-muted">
+                                            Status set to <strong>{{ log.new_status }}</strong>
+                                        </small>
+                                    </p>
+                                    {% endif %}
+                                    
+                                    {% if log.reason %}
+                                    <p class="mb-1">
+                                        <small><strong>Reason:</strong> {{ log.reason }}</small>
+                                    </p>
+                                    {% endif %}
+                                    
+                                    <div class="d-flex align-items-center">
+                                        {% if log.performer %}
+                                        <small class="text-muted me-3">
+                                            <i class="fas fa-user"></i> 
+                                            {{ log.performer.username }} ({{ log.performer.role.value }})
+                                        </small>
+                                        {% else %}
+                                        <small class="text-muted me-3">
+                                            <i class="fas fa-cog"></i> System
+                                        </small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <small class="text-muted">
+                                        {{ log.created_at.strftime('%Y-%m-%d') }}<br>
+                                        {{ log.created_at.strftime('%H:%M:%S') }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No approval history found</h5>
+                    <p class="text-muted">This user has no recorded approval actions.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #dee2e6;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -22px;
+    top: 5px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: white;
+    border: 2px solid #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.timeline-content {
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    padding: 15px;
+    margin-left: 15px;
+}
+
+.timeline-item:last-child {
+    margin-bottom: 0;
+}
+</style>
+{% endblock %}

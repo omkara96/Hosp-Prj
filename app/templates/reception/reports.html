@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>Reception Reports</h2>
+        <p class="lead">Daily operations and financial summary</p>
+    </div>
+</div>
+
+<!-- Date Range Filter -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="start_date" class="form-label">Start Date</label>
+                        <input type="date" name="start_date" id="start_date" class="form-control" 
+                               value="{{ start_date.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="end_date" class="form-label">End Date</label>
+                        <input type="date" name="end_date" id="end_date" class="form-control" 
+                               value="{{ end_date.strftime('%Y-%m-%d') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">&nbsp;</label>
+                        <div>
+                            <button type="submit" class="btn btn-primary">Generate Report</button>
+                            <a href="{{ url_for('reception.reports') }}" class="btn btn-outline-secondary">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Total Appointments</h6>
+                        <h3 class="mb-0">{{ appointments_count }}</h3>
+                        <small>{{ start_date.strftime('%m/%d') }} - {{ end_date.strftime('%m/%d') }}</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-check fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Total Revenue</h6>
+                        <h3 class="mb-0">${{ "%.2f"|format(revenue) }}</h3>
+                        <small>{{ start_date.strftime('%m/%d') }} - {{ end_date.strftime('%m/%d') }}</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Outstanding Payments</h6>
+                        <h3 class="mb-0">${{ "%.2f"|format(outstanding_payments) }}</h3>
+                        <small>Total pending</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Report Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Report Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('reception.appointments') }}" class="btn btn-outline-primary">
+                                <i class="fas fa-calendar-alt"></i><br>
+                                View All Appointments
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('reception.billing') }}" class="btn btn-outline-warning">
+                                <i class="fas fa-file-invoice-dollar"></i><br>
+                                View Billing Records
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('financial.dashboard') }}" class="btn btn-outline-success">
+                                <i class="fas fa-chart-line"></i><br>
+                                Financial Dashboard
+                            </a>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="d-grid">
+                            <a href="{{ url_for('reception.patients') }}" class="btn btn-outline-info">
+                                <i class="fas fa-users"></i><br>
+                                Manage Patients
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Stats -->
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Performance Metrics</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">{{ "%.1f"|format(revenue / appointments_count if appointments_count > 0 else 0) }}</h4>
+                        <small class="text-muted">Avg Revenue per Appointment</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">{{ "%.1f"|format(appointments_count / ((end_date - start_date).days + 1)) }}</h4>
+                        <small class="text-muted">Avg Appointments per Day</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Collection Rate</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    {% set collection_rate = ((revenue / (revenue + outstanding_payments)) * 100) if (revenue + outstanding_payments) > 0 else 0 %}
+                    <h4 class="{% if collection_rate >= 80 %}text-success{% elif collection_rate >= 60 %}text-warning{% else %}text-danger{% endif %}">
+                        {{ "%.1f"|format(collection_rate) }}%
+                    </h4>
+                    <small class="text-muted">Payment Collection Rate</small>
+                    
+                    <div class="progress mt-2">
+                        <div class="progress-bar {% if collection_rate >= 80 %}bg-success{% elif collection_rate >= 60 %}bg-warning{% else %}bg-danger{% endif %}" 
+                             role="progressbar" style="width: {{ collection_rate }}%" 
+                             aria-valuenow="{{ collection_rate }}" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

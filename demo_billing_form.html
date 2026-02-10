@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Billing Form Demo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .billing-item-row {
+            border: 1px solid #dee2e6;
+            border-radius: 0.375rem;
+            padding: 0.75rem;
+            background-color: #f8f9fa;
+            transition: background-color 0.2s ease;
+        }
+
+        .billing-item-row:hover {
+            background-color: #e9ecef;
+        }
+
+        #billingItemsContainer:empty::after {
+            content: "No additional billing items added yet. Click 'Add Item' to add billing items.";
+            display: block;
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 2rem;
+            border: 2px dashed #dee2e6;
+            border-radius: 0.375rem;
+        }
+
+        .input-group-text {
+            font-weight: 600;
+        }
+
+        #billingSummary {
+            font-size: 0.95rem;
+        }
+
+        #billingSummary li:last-child {
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .is-invalid {
+            border-color: #dc3545;
+        }
+
+        .invalid-feedback {
+            display: block;
+            width: 100%;
+            margin-top: 0.25rem;
+            font-size: 0.875em;
+            color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Enhanced Billing Form Demo</h3>
+                    </div>
+                    <div class="card-body">
+                        <form id="appointmentCompleteForm">
+                            <!-- Enhanced Billing Section -->
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">Billing Information</h5>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#billingSection" aria-expanded="true">
+                                        <i class="fas fa-chevron-down"></i> Toggle Billing
+                                    </button>
+                                </div>
+                                <div class="card-body collapse show" id="billingSection">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Consultation Fee</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">₹</span>
+                                                    <input type="number" class="form-control" id="consultationFee" value="500.00" step="0.01" min="0" max="99999.99">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">Total Amount</label>
+                                                <div class="input-group">
+                                                    <span class="input-group-text">₹</span>
+                                                    <input type="text" class="form-control" id="totalAmount" readonly value="500.00">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                            <label class="form-label mb-0">Additional Billing Items</label>
+                                            <button type="button" class="btn btn-sm btn-primary" id="addBillingItem">
+                                                <i class="fas fa-plus"></i> Add Item
+                                            </button>
+                                        </div>
+                                        
+                                        <div id="billingItemsContainer">
+                                            <!-- Dynamic billing items will be added here -->
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        <strong>Billing Summary:</strong>
+                                        <ul class="mb-0 mt-2" id="billingSummary">
+                                            <li>Consultation Fee: ₹<span id="summaryConsultationFee">500.00</span></li>
+                                            <li>Additional Items: ₹<span id="summaryAdditionalItems">0.00</span></li>
+                                            <li><strong>Total Amount: ₹<span id="summaryTotal">500.00</span></strong></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-secondary">Cancel</button>
+                                <button type="submit" class="btn btn-success" id="completeAppointmentBtn">
+                                    <i class="fas fa-check"></i> Complete Appointment
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Billing Item Template (hidden) -->
+    <div id="billingItemTemplate" style="display: none;">
+        <div class="billing-item-row mb-2">
+            <div class="row">
+                <div class="col-md-6">
+                    <input type="text" class="form-control" name="additional_items-__INDEX__-description" placeholder="Item description..." maxlength="200">
+                </div>
+                <div class="col-md-4">
+                    <div class="input-group">
+                        <span class="input-group-text">₹</span>
+                        <input type="number" class="form-control billing-amount" name="additional_items-__INDEX__-amount" placeholder="0.00" step="0.01" min="0" max="99999.99">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-billing-item" title="Remove this item">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        /**
+         * Enhanced Billing Form JavaScript Demo
+         */
+        class BillingManager {
+            constructor() {
+                this.billingItemIndex = 0;
+                this.maxBillingItems = 10;
+                this.init();
+            }
+
+            init() {
+                this.bindElements();
+                this.attachEventListeners();
+                this.calculateTotal();
+            }
+
+            bindElements() {
+                this.consultationFeeInput = document.getElementById('consultationFee');
+                this.totalAmountInput = document.getElementById('totalAmount');
+                this.addBillingItemBtn = document.getElementById('addBillingItem');
+                this.billingItemsContainer = document.getElementById('billingItemsContainer');
+                this.billingItemTemplate = document.getElementById('billingItemTemplate');
+                this.form = document.getElementById('appointmentCompleteForm');
+                
+                // Summary elements
+                this.summaryConsultationFee = document.getElementById('summaryConsultationFee');
+                this.summaryAdditionalItems = document.getElementById('summaryAdditionalItems');
+                this.summaryTotal = document.getElementById('summaryTotal');
+            }
+
+            attachEventListeners() {
+                if (this.consultationFeeInput) {
+                    this.consultationFeeInput.addEventListener('input', () => this.calculateTotal());
+                }
+                
+                if (this.addBillingItemBtn) {
+                    this.addBillingItemBtn.addEventListener('click', () => this.addBillingItem());
+                }
+                
+                if (this.form) {
+                    this.form.addEventListener('submit', (e) => this.validateForm(e));
+                }
+            }
+
+            addBillingItem() {
+                if (this.billingItemIndex >= this.maxBillingItems) {
+                    this.showAlert(`Maximum ${this.maxBillingItems} additional billing items allowed.`, 'warning');
+                    return;
+                }
+
+                const template = this.billingItemTemplate.innerHTML;
+                const newItem = template.replace(/__INDEX__/g, this.billingItemIndex);
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.innerHTML = newItem;
+                const itemRow = itemDiv.firstElementChild;
+                itemRow.setAttribute('data-index', this.billingItemIndex);
+                
+                this.billingItemsContainer.appendChild(itemRow);
+                this.attachItemEventListeners(itemRow);
+                
+                // Focus on the description field of the new item
+                const descriptionInput = itemRow.querySelector('input[name*="description"]');
+                if (descriptionInput) {
+                    descriptionInput.focus();
+                }
+                
+                this.billingItemIndex++;
+                this.calculateTotal();
+                this.updateAddButtonState();
+            }
+
+            attachItemEventListeners(itemRow) {
+                const amountInput = itemRow.querySelector('.billing-amount');
+                const removeBtn = itemRow.querySelector('.remove-billing-item');
+                const descriptionInput = itemRow.querySelector('input[name*="description"]');
+                
+                if (amountInput) {
+                    amountInput.addEventListener('input', () => this.calculateTotal());
+                    amountInput.addEventListener('blur', () => this.validateItemAmount(amountInput));
+                }
+                
+                if (descriptionInput) {
+                    descriptionInput.addEventListener('blur', () => this.validateItemDescription(itemRow));
+                }
+                
+                if (removeBtn) {
+                    removeBtn.addEventListener('click', () => this.removeBillingItem(itemRow));
+                }
+            }
+
+            removeBillingItem(itemRow) {
+                if (this.confirmRemoval()) {
+                    itemRow.remove();
+                    this.calculateTotal();
+                    this.updateAddButtonState();
+                }
+            }
+
+            calculateTotal() {
+                const consultationFee = this.parseAmount(this.consultationFeeInput?.value) || 0;
+                const billingAmounts = document.querySelectorAll('.billing-amount');
+                let additionalTotal = 0;
+                
+                billingAmounts.forEach(input => {
+                    const amount = this.parseAmount(input.value) || 0;
+                    additionalTotal += amount;
+                });
+                
+                const total = consultationFee + additionalTotal;
+                
+                // Update display fields
+                if (this.totalAmountInput) {
+                    this.totalAmountInput.value = this.formatAmount(total);
+                }
+                
+                if (this.summaryConsultationFee) {
+                    this.summaryConsultationFee.textContent = this.formatAmount(consultationFee);
+                }
+                
+                if (this.summaryAdditionalItems) {
+                    this.summaryAdditionalItems.textContent = this.formatAmount(additionalTotal);
+                }
+                
+                if (this.summaryTotal) {
+                    this.summaryTotal.textContent = this.formatAmount(total);
+                }
+                
+                return total;
+            }
+
+            validateForm(event) {
+                if (!this.validateConsultationFee()) {
+                    event.preventDefault();
+                    return false;
+                }
+                
+                if (!this.validateBillingItems()) {
+                    event.preventDefault();
+                    return false;
+                }
+                
+                if (!this.confirmSubmission()) {
+                    event.preventDefault();
+                    return false;
+                }
+                
+                return true;
+            }
+
+            validateConsultationFee() {
+                const consultationFee = this.parseAmount(this.consultationFeeInput?.value);
+                
+                if (isNaN(consultationFee) || consultationFee < 0) {
+                    this.showAlert('Please enter a valid consultation fee (must be 0 or greater).', 'error');
+                    this.consultationFeeInput?.focus();
+                    return false;
+                }
+                
+                if (consultationFee > 99999.99) {
+                    this.showAlert('Consultation fee cannot exceed ₹99,999.99.', 'error');
+                    this.consultationFeeInput?.focus();
+                    return false;
+                }
+                
+                return true;
+            }
+
+            validateBillingItems() {
+                const billingRows = document.querySelectorAll('.billing-item-row');
+                
+                for (let row of billingRows) {
+                    const description = row.querySelector('input[name*="description"]')?.value.trim();
+                    const amount = this.parseAmount(row.querySelector('input[name*="amount"]')?.value);
+                    
+                    if (description && (isNaN(amount) || amount <= 0)) {
+                        this.showAlert('Please enter a valid amount for all billing items with descriptions.', 'error');
+                        row.querySelector('input[name*="amount"]')?.focus();
+                        return false;
+                    }
+                    
+                    if (!description && amount > 0) {
+                        this.showAlert('Please enter a description for all billing items with amounts.', 'error');
+                        row.querySelector('input[name*="description"]')?.focus();
+                        return false;
+                    }
+                    
+                    if (amount > 99999.99) {
+                        this.showAlert('Billing item amounts cannot exceed ₹99,999.99.', 'error');
+                        row.querySelector('input[name*="amount"]')?.focus();
+                        return false;
+                    }
+                }
+                
+                return true;
+            }
+
+            validateItemAmount(amountInput) {
+                const amount = this.parseAmount(amountInput.value);
+                
+                if (amountInput.value && (isNaN(amount) || amount < 0)) {
+                    amountInput.classList.add('is-invalid');
+                    this.showFieldError(amountInput, 'Please enter a valid amount.');
+                } else {
+                    amountInput.classList.remove('is-invalid');
+                    this.clearFieldError(amountInput);
+                }
+            }
+
+            validateItemDescription(itemRow) {
+                const descriptionInput = itemRow.querySelector('input[name*="description"]');
+                const amountInput = itemRow.querySelector('input[name*="amount"]');
+                
+                if (descriptionInput && amountInput) {
+                    const description = descriptionInput.value.trim();
+                    const amount = this.parseAmount(amountInput.value);
+                    
+                    if (!description && amount > 0) {
+                        descriptionInput.classList.add('is-invalid');
+                        this.showFieldError(descriptionInput, 'Description is required when amount is provided.');
+                    } else {
+                        descriptionInput.classList.remove('is-invalid');
+                        this.clearFieldError(descriptionInput);
+                    }
+                }
+            }
+
+            confirmSubmission() {
+                const total = this.calculateTotal();
+                const confirmMessage = `Are you sure you want to complete this appointment with a total billing amount of ₹${this.formatAmount(total)}?`;
+                
+                return confirm(confirmMessage);
+            }
+
+            confirmRemoval() {
+                return confirm('Are you sure you want to remove this billing item?');
+            }
+
+            updateAddButtonState() {
+                const currentItems = this.billingItemsContainer.querySelectorAll('.billing-item-row').length;
+                
+                if (this.addBillingItemBtn) {
+                    if (currentItems >= this.maxBillingItems) {
+                        this.addBillingItemBtn.disabled = true;
+                        this.addBillingItemBtn.innerHTML = '<i class="fas fa-plus"></i> Maximum Items Reached';
+                    } else {
+                        this.addBillingItemBtn.disabled = false;
+                        this.addBillingItemBtn.innerHTML = '<i class="fas fa-plus"></i> Add Item';
+                    }
+                }
+            }
+
+            parseAmount(value) {
+                if (!value) return 0;
+                const parsed = parseFloat(value);
+                return isNaN(parsed) ? 0 : Math.round(parsed * 100) / 100; // Round to 2 decimal places
+            }
+
+            formatAmount(amount) {
+                return amount.toFixed(2);
+            }
+
+            showAlert(message, type = 'info') {
+                // Create a temporary alert
+                const alertDiv = document.createElement('div');
+                alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show`;
+                alertDiv.innerHTML = `
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert at the top of the form
+                const form = document.getElementById('appointmentCompleteForm');
+                if (form) {
+                    form.insertBefore(alertDiv, form.firstChild);
+                    
+                    // Auto-dismiss after 5 seconds
+                    setTimeout(() => {
+                        if (alertDiv.parentNode) {
+                            alertDiv.remove();
+                        }
+                    }, 5000);
+                } else {
+                    alert(message); // Fallback to browser alert
+                }
+            }
+
+            showFieldError(field, message) {
+                this.clearFieldError(field);
+                
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'invalid-feedback';
+                errorDiv.textContent = message;
+                
+                field.parentNode.appendChild(errorDiv);
+            }
+
+            clearFieldError(field) {
+                const existingError = field.parentNode.querySelector('.invalid-feedback');
+                if (existingError) {
+                    existingError.remove();
+                }
+            }
+        }
+
+        // Initialize billing manager when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            new BillingManager();
+        });
+    </script>
+</body>
+</html>

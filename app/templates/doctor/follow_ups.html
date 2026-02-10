@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Follow-up Required</h2>
+                <p class="lead">Patients requiring follow-up appointments</p>
+            </div>
+            <a href="{{ url_for('doctor.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Follow-up Records ({{ follow_up_records.total }} total)</h5>
+            </div>
+            <div class="card-body">
+                {% if follow_up_records.items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Patient</th>
+                                    <th>Original Visit</th>
+                                    <th>Diagnosis</th>
+                                    <th>Follow-up Date</th>
+                                    <th>Follow-up Notes</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in follow_up_records.items %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ record.patient.user.username }}</strong><br>
+                                        <small class="text-muted">{{ record.patient.user.email }}</small>
+                                    </td>
+                                    <td>
+                                        {{ record.record_date.strftime('%Y-%m-%d') }}<br>
+                                        <small class="text-muted">{{ record.record_date.strftime('%H:%M') }}</small>
+                                    </td>
+                                    <td>
+                                        <span title="{{ record.diagnosis }}">
+                                            {{ record.diagnosis[:50] }}{% if record.diagnosis|length > 50 %}...{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if record.follow_up_date %}
+                                            <strong>{{ record.follow_up_date.strftime('%Y-%m-%d') }}</strong>
+                                        {% else %}
+                                            <span class="text-muted">Not specified</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if record.follow_up_notes %}
+                                            <span title="{{ record.follow_up_notes }}">
+                                                {{ record.follow_up_notes[:40] }}{% if record.follow_up_notes|length > 40 %}...{% endif %}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info">Follow-up Required</span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('doctor.patient_detail', patient_id=record.patient.id) }}" 
+                                               class="btn btn-outline-primary" title="View Patient">
+                                                <i class="fas fa-user"></i>
+                                            </a>
+                                            <a href="{{ url_for('appointment.book_for_patient') }}?patient_id={{ record.patient.id }}&follow_up=true" 
+                                               class="btn btn-outline-success" title="Book Follow-up">
+                                                <i class="fas fa-calendar-plus"></i>
+                                            </a>
+                                            <button type="button" class="btn btn-outline-info" 
+                                                    title="View Medical Record" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#recordModal{{ record.id }}">
+                                                <i class="fas fa-file-medical"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <!-- Medical Record Modal -->
+                                <div class="modal fade" id="recordModal{{ record.id }}" tabindex="-1">
+                                    <div class="modal-dialog modal-lg">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">Medical Record - {{ record.patient.user.username }}</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <strong>Date:</strong> {{ record.record_date.strftime('%Y-%m-%d %H:%M') }}
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <strong>Follow-up Date:</strong> 
+                                                        {% if record.follow_up_date %}
+                                                            {{ record.follow_up_date.strftime('%Y-%m-%d') }}
+                                                        {% else %}
+                                                            Not specified
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="mb-3">
+                                                    <strong>Diagnosis:</strong>
+                                                    <p>{{ record.diagnosis }}</p>
+                                                </div>
+                                                {% if record.treatment %}
+                                                <div class="mb-3">
+                                                    <strong>Treatment:</strong>
+                                                    <p>{{ record.treatment }}</p>
+                                                </div>
+                                                {% endif %}
+                                                {% if record.prescription %}
+                                                <div class="mb-3">
+                                                    <strong>Prescription:</strong>
+                                                    <p>{{ record.prescription }}</p>
+                                                </div>
+                                                {% endif %}
+                                                {% if record.follow_up_notes %}
+                                                <div class="mb-3">
+                                                    <strong>Follow-up Notes:</strong>
+                                                    <p>{{ record.follow_up_notes }}</p>
+                                                </div>
+                                                {% endif %}
+                                                {% if record.notes %}
+                                                <div class="mb-3">
+                                                    <strong>Additional Notes:</strong>
+                                                    <p>{{ record.notes }}</p>
+                                                </div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                                <a href="{{ url_for('appointment.book_for_patient') }}?patient_id={{ record.patient.id }}&follow_up=true" 
+                                                   class="btn btn-success">Book Follow-up Appointment</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if follow_up_records.pages > 1 %}
+                    <nav aria-label="Follow-up records pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if follow_up_records.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('doctor.follow_ups', page=follow_up_records.prev_num) }}">Previous</a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for page_num in follow_up_records.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != follow_up_records.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('doctor.follow_ups', page=page_num) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if follow_up_records.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('doctor.follow_ups', page=follow_up_records.next_num) }}">Next</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-check fa-3x text-muted mb-3"></i>
+                        <h5>No follow-up appointments required</h5>
+                        <p class="text-muted">All your patients are up to date with their follow-up appointments.</p>
+                        <a href="{{ url_for('doctor.dashboard') }}" class="btn btn-primary">Back to Dashboard</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Fix moment.js issues by using native JavaScript Date
+document.addEventListener('DOMContentLoaded', function() {
+    // This template uses server-side date calculations instead of moment.js
+    // to avoid the undefined moment error
+});
+</script>
+{% endblock %}

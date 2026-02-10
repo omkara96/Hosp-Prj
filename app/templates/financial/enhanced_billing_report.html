@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Enhanced Billing Report</h2>
+                <div class="btn-group">
+                    <a href="{{ url_for('financial.dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Date Filter Form -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Filter by Date Range</h5>
+                </div>
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="start_date" class="form-label">Start Date</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" 
+                                   value="{{ start_date or '' }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="end_date" class="form-label">End Date</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" 
+                                   value="{{ end_date or '' }}">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fas fa-filter"></i> Filter
+                            </button>
+                            <a href="{{ url_for('financial.enhanced_billing_report') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i> Clear
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Total Bills</h6>
+                                    <h3 class="mb-0">{{ billing_summary.total_bills }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-file-invoice fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Total Billed</h6>
+                                    <h3 class="mb-0">₹{{ "%.2f"|format(billing_summary.total_billed_amount) }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-rupee-sign fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Consultation Fees</h6>
+                                    <h3 class="mb-0">₹{{ "%.2f"|format(billing_summary.consultation_fees_total) }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-stethoscope fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Additional Services</h6>
+                                    <h3 class="mb-0">₹{{ "%.2f"|format(billing_summary.additional_items_total) }}</h3>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-plus-circle fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Status Breakdown -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Payment Status Breakdown</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                {% for status, count in billing_summary.payment_status_breakdown.items() %}
+                                <div class="col-6 mb-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="badge 
+                                            {% if status == 'PAID' %}bg-success
+                                            {% elif status == 'PENDING' %}bg-warning
+                                            {% elif status == 'PARTIAL' %}bg-info
+                                            {% elif status == 'OVERDUE' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ status }}
+                                        </span>
+                                        <strong>{{ count }}</strong>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">Top Additional Services</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if billing_summary.top_additional_services %}
+                                {% for service, data in billing_summary.top_additional_services.items() %}
+                                <div class="d-flex justify-content-between mb-2">
+                                    <div>
+                                        <small class="text-muted">{{ service }}</small><br>
+                                        <span class="badge bg-primary">{{ data.count }} times</span>
+                                    </div>
+                                    <strong>₹{{ "%.2f"|format(data.total_amount) }}</strong>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted">No additional services recorded for this period.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Billing Records -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Detailed Billing Records</h5>
+                </div>
+                <div class="card-body">
+                    {% if detailed_records %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Bill #</th>
+                                        <th>Patient</th>
+                                        <th>Date</th>
+                                        <th>Consultation Fee</th>
+                                        <th>Additional Items</th>
+                                        <th>Total Amount</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for record in detailed_records %}
+                                    <tr>
+                                        <td>{{ record.billing_id }}</td>
+                                        <td>{{ record.patient_name }}</td>
+                                        <td>{{ record.billing_date.strftime('%Y-%m-%d') }}</td>
+                                        <td>₹{{ "%.2f"|format(record.consultation_fee) }}</td>
+                                        <td>
+                                            {% if record.additional_items %}
+                                                <button class="btn btn-sm btn-outline-info" type="button" 
+                                                        data-bs-toggle="collapse" 
+                                                        data-bs-target="#items-{{ record.billing_id }}" 
+                                                        aria-expanded="false">
+                                                    {{ record.additional_items|length }} items (₹{{ "%.2f"|format(record.additional_items_total) }})
+                                                </button>
+                                                <div class="collapse mt-2" id="items-{{ record.billing_id }}">
+                                                    <div class="card card-body">
+                                                        {% for item in record.additional_items %}
+                                                        <div class="d-flex justify-content-between">
+                                                            <small>{{ item.description }}</small>
+                                                            <small><strong>₹{{ "%.2f"|format(item.amount) }}</strong></small>
+                                                        </div>
+                                                        {% endfor %}
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <span class="text-muted">None</span>
+                                            {% endif %}
+                                        </td>
+                                        <td><strong>₹{{ "%.2f"|format(record.total_amount) }}</strong></td>
+                                        <td>
+                                            <span class="badge 
+                                                {% if record.payment_status == 'PAID' %}bg-success
+                                                {% elif record.payment_status == 'PENDING' %}bg-warning
+                                                {% elif record.payment_status == 'PARTIAL' %}bg-info
+                                                {% elif record.payment_status == 'OVERDUE' %}bg-danger
+                                                {% else %}bg-secondary{% endif %}">
+                                                {{ record.payment_status }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <a href="{{ url_for('financial.billing_detail', id=record.billing_id) }}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i> View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No billing records found for the selected period.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

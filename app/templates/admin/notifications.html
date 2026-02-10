@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="d-flex align-items-center">
+                    <i class="fas fa-bell me-2 text-info"></i>
+                    Notifications
+                </h2>
+                <p class="lead text-muted">Manage system notifications and alerts</p>
+            </div>
+            <div>
+                {% if notification_summary.total_unread > 0 %}
+                <button type="button" class="btn btn-outline-secondary" onclick="markAllAsRead()">
+                    <i class="fas fa-check-double me-1"></i>
+                    Mark All as Read
+                </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Notification Summary -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h4 class="mb-1">{{ notification_summary.total_unread }}</h4>
+                <p class="mb-0">Unread Notifications</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark">
+            <div class="card-body text-center">
+                <h4 class="mb-1">{{ notification_summary.pending_approvals }}</h4>
+                <p class="mb-0">Pending Approvals</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h4 class="mb-1">{{ notification_summary.overdue_approvals }}</h4>
+                <p class="mb-0">Overdue Approvals</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Overdue Approvals Alert -->
+{% if overdue_approvals %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-danger" role="alert">
+            <h5 class="alert-heading">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Overdue Approvals Require Immediate Attention
+            </h5>
+            <p class="mb-3">The following user registrations have been pending for more than 7 days:</p>
+            <div class="list-group">
+                {% for notification in overdue_approvals %}
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>{{ notification.user.username }}</strong> ({{ notification.user.email }})
+                        <br>
+                        <small class="text-muted">
+                            Registered {{ notification.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                            ({{ (moment() - notification.created_at).days }} days ago)
+                        </small>
+                    </div>
+                    <div>
+                        <a href="{{ url_for('admin.pending_approvals') }}" class="btn btn-sm btn-outline-danger">
+                            Review Now
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Notifications List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">All Notifications</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if notifications.items %}
+                <div class="list-group list-group-flush">
+                    {% for notification in notifications.items %}
+                    <div class="list-group-item {% if not notification.is_read %}list-group-item-light border-start border-info border-3{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <div class="d-flex align-items-center mb-2">
+                                    {% if notification.notification_type.value == 'APPROVAL_REQUIRED' %}
+                                        <i class="fas fa-user-clock text-warning me-2"></i>
+                                    {% elif notification.notification_type.value == 'USER_APPROVED' %}
+                                        <i class="fas fa-user-check text-success me-2"></i>
+                                    {% elif notification.notification_type.value == 'USER_REJECTED' %}
+                                        <i class="fas fa-user-times text-danger me-2"></i>
+                                    {% else %}
+                                        <i class="fas fa-bell text-info me-2"></i>
+                                    {% endif %}
+                                    <h6 class="mb-0 {% if not notification.is_read %}fw-bold{% endif %}">
+                                        {{ notification.title }}
+                                    </h6>
+                                    {% if not notification.is_read %}
+                                        <span class="badge bg-primary ms-2">New</span>
+                                    {% endif %}
+                                </div>
+                                <p class="mb-2 text-muted">{{ notification.message }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>
+                                    {{ notification.created_at.strftime('%B %d, %Y at %I:%M %p') }}
+                                    {% if notification.is_read %}
+                                        • Read {{ notification.read_at.strftime('%B %d, %Y at %I:%M %p') }}
+                                    {% endif %}
+                                </small>
+                            </div>
+                            <div class="ms-3">
+                                {% if not notification.is_read %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary" 
+                                        onclick="markAsRead({{ notification.id }})">
+                                    <i class="fas fa-check me-1"></i>Mark Read
+                                </button>
+                                {% endif %}
+                                {% if notification.notification_type.value == 'APPROVAL_REQUIRED' %}
+                                <a href="{{ url_for('admin.pending_approvals') }}" 
+                                   class="btn btn-sm btn-warning ms-1">
+                                    <i class="fas fa-eye me-1"></i>Review
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No notifications</h5>
+                    <p class="text-muted">You're all caught up!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pagination -->
+{% if notifications.pages > 1 %}
+<div class="row mt-4">
+    <div class="col-12">
+        <nav aria-label="Notifications pagination">
+            <ul class="pagination justify-content-center">
+                {% if notifications.has_prev %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.notifications', page=notifications.prev_num) }}">
+                        <i class="fas fa-chevron-left"></i> Previous
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for page_num in notifications.iter_pages() %}
+                    {% if page_num %}
+                        {% if page_num != notifications.page %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.notifications', page=page_num) }}">{{ page_num }}</a>
+                        </li>
+                        {% else %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ page_num }}</span>
+                        </li>
+                        {% endif %}
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if notifications.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="{{ url_for('admin.notifications', page=notifications.next_num) }}">
+                        Next <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+function markAsRead(notificationId) {
+    fetch(`/admin/notifications/${notificationId}/mark-read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token() }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Failed to mark notification as read');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred');
+    });
+}
+
+function markAllAsRead() {
+    if (confirm('Mark all notifications as read?')) {
+        fetch('/admin/notifications/mark-all-read', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to mark all notifications as read');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('An error occurred');
+        });
+    }
+}
+
+// Auto-refresh notification count every 30 seconds
+setInterval(function() {
+    fetch('/admin/notifications/api/summary')
+    .then(response => response.json())
+    .then(data => {
+        // Update notification badges if they exist
+        const badges = document.querySelectorAll('.notification-badge');
+        badges.forEach(badge => {
+            badge.textContent = data.total_unread;
+            badge.style.display = data.total_unread > 0 ? 'inline' : 'none';
+        });
+    })
+    .catch(error => console.error('Error updating notification count:', error));
+}, 30000);
+</script>
+{% endblock %}

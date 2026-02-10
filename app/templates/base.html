@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" class="h-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <meta name="description" content="Hospital Management System - Comprehensive healthcare management solution">
+    <meta name="author" content="Hospital Management System">
+    <meta name="theme-color" content="#0d6efd">
+    
+    <title>{% if title %}{{ title }} - Hospital Management System{% else %}Hospital Management System{% endif %}</title>
+    
+    <!-- Preload critical resources -->
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" as="style">
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" 
+          integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" 
+          integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
+    
+    <!-- Custom CSS -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    
+    <!-- CSRF Token for AJAX requests -->
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/favicon.ico') }}">
+    
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+</head>
+<<body class="d-flex flex-column h-100">
+    <!-- Skip to main content link for accessibility -->
+    <a class="visually-hidden-focusable btn btn-primary position-absolute top-0 start-0 m-2" href="#main-content">
+        Skip to main content
+    </a>
+    
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top" role="navigation" aria-label="Main navigation">
+        <div class="container-fluid">
+            <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}" aria-label="Hospital Management System Home">
+                <i class="fas fa-hospital-alt me-2" aria-hidden="true"></i>
+                <span class="d-none d-md-inline">Hospital Management System</span>
+                <span class="d-inline d-md-none">HMS</span>
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                    aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto" role="menubar">
+                    {% if current_user.is_authenticated %}
+                        <!-- Dashboard Link -->
+                        <li class="nav-item" role="none">
+                            <a class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' }}" 
+                               href="{{ url_for('main.dashboard') }}" role="menuitem"
+                               aria-current="{{ 'page' if request.endpoint == 'main.dashboard' else 'false' }}">
+                                <i class="fas fa-tachometer-alt me-1" aria-hidden="true"></i>
+                                <span class="d-lg-inline d-none">Dashboard</span>
+                                <span class="d-lg-none">Dashboard</span>
+                            </a>
+                        </li>
+                        
+                        <!-- Admin Navigation -->
+                        {% if current_user.role.value == 'ADMIN' %}
+                        <li class="nav-item dropdown" role="none">
+                            <a class="nav-link dropdown-toggle position-relative" href="#" id="adminDropdown" role="menuitem" 
+                               data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">
+                                <i class="fas fa-user-shield me-1" aria-hidden="true"></i>
+                                <span class="d-lg-inline d-none">Admin</span>
+                                <span class="d-lg-none">Admin</span>
+                                {% if notification_count and notification_count > 0 %}
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger notification-badge">
+                                    {{ notification_count }}
+                                    <span class="visually-hidden">unread notifications</span>
+                                </span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="adminDropdown" role="menu">
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-users me-1" aria-hidden="true"></i> User Management</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('admin.users') }}" role="menuitem">
+                                    <i class="fas fa-list me-2" aria-hidden="true"></i>All Users
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('admin.create_user') }}" role="menuitem">
+                                    <i class="fas fa-user-plus me-2" aria-hidden="true"></i>Create User
+                                </a></li>
+                                <li role="none"><a class="dropdown-item position-relative" href="{{ url_for('admin.pending_approvals') }}" role="menuitem">
+                                    <i class="fas fa-user-clock me-2" aria-hidden="true"></i>Pending Approvals
+                                    {% if pending_approval_count and pending_approval_count > 0 %}
+                                    <span class="badge bg-warning text-dark ms-1">{{ pending_approval_count }}</span>
+                                    {% endif %}
+                                </a></li>
+                                <li role="none"><a class="dropdown-item position-relative" href="{{ url_for('admin.notifications') }}" role="menuitem">
+                                    <i class="fas fa-bell me-2" aria-hidden="true"></i>Notifications
+                                    {% if notification_count and notification_count > 0 %}
+                                    <span class="badge bg-danger ms-1 notification-badge">{{ notification_count }}</span>
+                                    {% endif %}
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-chart-line me-1" aria-hidden="true"></i> System Overview</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('admin.dashboard') }}" role="menuitem">
+                                    <i class="fas fa-tachometer-alt me-2" aria-hidden="true"></i>Admin Dashboard
+                                </a></li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Financial Navigation (Admin & Reception Manager) -->
+                        {% if current_user.role.value in ['ADMIN', 'RECEPTION_MANAGER'] %}
+                        <li class="nav-item dropdown" role="none">
+                            <a class="nav-link dropdown-toggle" href="#" id="financialDropdown" role="menuitem" 
+                               data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">
+                                <i class="fas fa-dollar-sign me-1" aria-hidden="true"></i>
+                                <span class="d-lg-inline d-none">Financial</span>
+                                <span class="d-lg-none">Financial</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="financialDropdown" role="menu">
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-chart-pie me-1" aria-hidden="true"></i> Overview</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.dashboard') }}" role="menuitem">
+                                    <i class="fas fa-tachometer-alt me-2" aria-hidden="true"></i>Financial Dashboard
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.analytics') }}" role="menuitem">
+                                    <i class="fas fa-chart-line me-2" aria-hidden="true"></i>Analytics
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-file-invoice me-1" aria-hidden="true"></i> Billing</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.billing_list') }}" role="menuitem">
+                                    <i class="fas fa-list me-2" aria-hidden="true"></i>Patient Billing
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.create_billing') }}" role="menuitem">
+                                    <i class="fas fa-plus me-2" aria-hidden="true"></i>Create Bill
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-exchange-alt me-1" aria-hidden="true"></i> Transactions</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.transaction_list') }}" role="menuitem">
+                                    <i class="fas fa-list me-2" aria-hidden="true"></i>All Transactions
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.salary_list') }}" role="menuitem">
+                                    <i class="fas fa-money-check-alt me-2" aria-hidden="true"></i>Salary Management
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.expense_list') }}" role="menuitem">
+                                    <i class="fas fa-receipt me-2" aria-hidden="true"></i>Expenses
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-chart-bar me-1" aria-hidden="true"></i> Reports</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.expense_report') }}" role="menuitem">
+                                    <i class="fas fa-file-alt me-2" aria-hidden="true"></i>Expense Report
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('financial.salary_report') }}" role="menuitem">
+                                    <i class="fas fa-file-alt me-2" aria-hidden="true"></i>Salary Report
+                                </a></li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Reception Manager Navigation -->
+                        {% if current_user.role.value == 'RECEPTION_MANAGER' %}
+                        <li class="nav-item dropdown" role="none">
+                            <a class="nav-link dropdown-toggle" href="#" id="receptionDropdown" role="menuitem" 
+                               data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">
+                                <i class="fas fa-desk me-1" aria-hidden="true"></i>
+                                <span class="d-lg-inline d-none">Reception</span>
+                                <span class="d-lg-none">Reception</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="receptionDropdown" role="menu">
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-tachometer-alt me-1" aria-hidden="true"></i> Overview</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('reception.dashboard') }}" role="menuitem">
+                                    <i class="fas fa-tachometer-alt me-2" aria-hidden="true"></i>Reception Dashboard
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-calendar me-1" aria-hidden="true"></i> Appointments</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('reception.appointments') }}" role="menuitem">
+                                    <i class="fas fa-list me-2" aria-hidden="true"></i>Manage Appointments
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('reception.book_appointment') }}" role="menuitem">
+                                    <i class="fas fa-calendar-plus me-2" aria-hidden="true"></i>Book Appointment
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-users me-1" aria-hidden="true"></i> Patients</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('reception.patients') }}" role="menuitem">
+                                    <i class="fas fa-list me-2" aria-hidden="true"></i>Manage Patients
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('reception.billing') }}" role="menuitem">
+                                    <i class="fas fa-file-invoice-dollar me-2" aria-hidden="true"></i>Patient Billing
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-chart-bar me-1" aria-hidden="true"></i> Reports</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('reception.reports') }}" role="menuitem">
+                                    <i class="fas fa-file-alt me-2" aria-hidden="true"></i>Reception Reports
+                                </a></li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- Doctor Navigation -->
+                        {% if current_user.role.value == 'DOCTOR' %}
+                        <li class="nav-item dropdown" role="none">
+                            <a class="nav-link dropdown-toggle" href="#" id="doctorDropdown" role="menuitem" 
+                               data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">
+                                <i class="fas fa-user-md me-1" aria-hidden="true"></i>
+                                <span class="d-lg-inline d-none">Doctor</span>
+                                <span class="d-lg-none">Doctor</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="doctorDropdown" role="menu">
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-tachometer-alt me-1" aria-hidden="true"></i> Overview</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('doctor.dashboard') }}" role="menuitem">
+                                    <i class="fas fa-tachometer-alt me-2" aria-hidden="true"></i>Doctor Dashboard
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-calendar me-1" aria-hidden="true"></i> Appointments</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('doctor.appointments') }}" role="menuitem">
+                                    <i class="fas fa-calendar-alt me-2" aria-hidden="true"></i>My Appointments
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-users me-1" aria-hidden="true"></i> Patients</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('doctor.patients') }}" role="menuitem">
+                                    <i class="fas fa-users me-2" aria-hidden="true"></i>My Patients
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('doctor.follow_ups') }}" role="menuitem">
+                                    <i class="fas fa-calendar-check me-2" aria-hidden="true"></i>Follow-up Required
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><h6 class="dropdown-header"><i class="fas fa-file-medical me-1" aria-hidden="true"></i> Medical Records</h6></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('doctor.medical_records') }}" role="menuitem">
+                                    <i class="fas fa-file-medical-alt me-2" aria-hidden="true"></i>Medical Records
+                                </a></li>
+                            </ul>
+                        </li>
+                        {% endif %}
+                        
+                        <!-- User Profile Dropdown -->
+                        <li class="nav-item dropdown" role="none">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="menuitem" 
+                               data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">
+                                <i class="fas fa-user-circle me-1" aria-hidden="true"></i>
+                                <span class="d-lg-inline d-none">{{ current_user.username }}</span>
+                                <span class="d-lg-none">Profile</span>
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown" role="menu">
+                                <li role="none"><h6 class="dropdown-header">
+                                    <i class="fas fa-id-badge me-1" aria-hidden="true"></i>
+                                    {{ current_user.username }}
+                                    <small class="text-muted d-block">{{ current_user.role.value.title() }}</small>
+                                </h6></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('main.profile') }}" role="menuitem">
+                                    <i class="fas fa-user-edit me-2" aria-hidden="true"></i>Edit Profile
+                                </a></li>
+                                <li role="none"><a class="dropdown-item" href="{{ url_for('main.change_password') }}" role="menuitem">
+                                    <i class="fas fa-key me-2" aria-hidden="true"></i>Change Password
+                                </a></li>
+                                <li role="none"><hr class="dropdown-divider"></li>
+                                <li role="none"><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}" role="menuitem">
+                                    <i class="fas fa-sign-out-alt me-2" aria-hidden="true"></i>Logout
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <!-- Guest Navigation -->
+                        <li class="nav-item" role="none">
+                            <a class="nav-link {{ 'active' if request.endpoint == 'auth.login' }}" 
+                               href="{{ url_for('auth.login') }}" role="menuitem"
+                               aria-current="{{ 'page' if request.endpoint == 'auth.login' else 'false' }}">
+                                <i class="fas fa-sign-in-alt me-1" aria-hidden="true"></i>Login
+                            </a>
+                        </li>
+                        <li class="nav-item" role="none">
+                            <a class="nav-link {{ 'active' if request.endpoint == 'auth.register' }}" 
+                               href="{{ url_for('auth.register') }}" role="menuitem"
+                               aria-current="{{ 'page' if request.endpoint == 'auth.register' else 'false' }}">
+                                <i class="fas fa-user-plus me-1" aria-hidden="true"></i>Register
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Breadcrumb Navigation -->
+    {% block breadcrumb %}
+    {% if current_user.is_authenticated and request.endpoint != 'main.dashboard' and request.endpoint != 'main.index' %}
+    <nav aria-label="breadcrumb" class="bg-light border-bottom">
+        <div class="container-fluid">
+            <ol class="breadcrumb mb-0 py-2">
+                <li class="breadcrumb-item">
+                    <a href="{{ url_for('main.dashboard') }}" class="text-decoration-none">
+                        <i class="fas fa-home me-1" aria-hidden="true"></i>Dashboard
+                    </a>
+                </li>
+                {% if title %}
+                <li class="breadcrumb-item active" aria-current="page">{{ title }}</li>
+                {% endif %}
+            </ol>
+        </div>
+    </nav>
+    {% endif %}
+    {% endblock %}
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container-fluid mt-3" id="flash-messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                        <i class="fas fa-{{ 'exclamation-triangle' if category == 'error' else 'info-circle' if category == 'info' else 'check-circle' if category == 'success' else 'exclamation-circle' }} me-2" aria-hidden="true"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Main Content -->
+    <main class="flex-grow-1 py-4" id="main-content" role="main">
+        <div class="container-fluid">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-light border-top mt-auto" role="contentinfo">
+        <div class="container-fluid py-4">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-primary">
+                        <i class="fas fa-hospital-alt me-2" aria-hidden="true"></i>
+                        Hospital Management System
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        Comprehensive healthcare management solution for modern hospitals.
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="text-muted small mb-0">
+                        &copy; {{ moment().year }} Hospital Management System. All rights reserved.
+                    </p>
+                    {% if current_user.is_authenticated %}
+                    <p class="text-muted small mb-0">
+                        <i class="fas fa-user me-1" aria-hidden="true"></i>
+                        Logged in as {{ current_user.username }} ({{ current_user.role.value.title() }})
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" 
+            integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+    
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/tables.js') }}"></script>
+    
+    <!-- Additional Scripts Block -->
+    {% block scripts %}{% endblock %}
+</body>
+</html>

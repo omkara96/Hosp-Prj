@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <!-- Receipt Header -->
+                    <div class="text-center mb-4">
+                        <h2>Payment Receipt</h2>
+                        <p class="text-muted">Hospital Management System</p>
+                        <hr>
+                    </div>
+
+                    <!-- Receipt Details -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6>Receipt Information</h6>
+                            <p><strong>Receipt #:</strong> {{ receipt.receipt_number }}</p>
+                            <p><strong>Date:</strong> {{ receipt.date }}</p>
+                            <p><strong>Billing ID:</strong> #{{ receipt.billing_id }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Patient Information</h6>
+                            <p><strong>Name:</strong> {{ receipt.patient_name }}</p>
+                            <p><strong>Patient ID:</strong> {{ receipt.patient_id }}</p>
+                            {% if receipt.appointment_id %}
+                            <p><strong>Appointment #:</strong> {{ receipt.appointment_id }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if receipt.doctor_name %}
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h6>Service Information</h6>
+                            <p><strong>Doctor:</strong> {{ receipt.doctor_name }}</p>
+                            {% if receipt.appointment_date %}
+                            <p><strong>Service Date:</strong> {{ receipt.appointment_date }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Payment Summary -->
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6>Payment Summary</h6>
+                            <div class="row">
+                                <div class="col-8">Total Bill Amount:</div>
+                                <div class="col-4 text-end">₹{{ "%.2f"|format(receipt.total_bill) }}</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-8">Payment Amount:</div>
+                                <div class="col-4 text-end text-success"><strong>₹{{ "%.2f"|format(receipt.payment_amount) }}</strong></div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-8"><strong>Outstanding Balance:</strong></div>
+                                <div class="col-4 text-end">
+                                    <strong class="{{ 'text-danger' if receipt.outstanding_balance > 0 else 'text-success' }}">
+                                        ₹{{ "%.2f"|format(receipt.outstanding_balance) }}
+                                    </strong>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-8">Payment Status:</div>
+                                <div class="col-4 text-end">
+                                    <span class="badge 
+                                        {% if receipt.payment_status == 'PAID' %}bg-success
+                                        {% elif receipt.payment_status == 'PARTIAL' %}bg-warning
+                                        {% else %}bg-secondary{% endif %}">
+                                        {{ receipt.payment_status }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="text-center mt-4">
+                        <p class="text-muted">Thank you for your payment!</p>
+                        <p class="small text-muted">
+                            This is a computer-generated receipt. No signature required.
+                        </p>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="text-center mt-4">
+                        <button onclick="window.print()" class="btn btn-primary">
+                            <i class="fas fa-print"></i> Print Receipt
+                        </button>
+                        <a href="{{ url_for('financial.billing_detail', id=receipt.billing_id) }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Billing
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .btn, .navbar, .footer {
+        display: none !important;
+    }
+    
+    .card {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    
+    body {
+        background: white !important;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0 d-flex align-items-center">
+                    <i class="fas fa-user-slash me-2"></i>
+                    Account Temporarily Disabled
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <div class="text-center mb-4 approval-header">
+                    <div class="approval-icon disabled">
+                        <i class="fas fa-ban fa-lg"></i>
+                    </div>
+                    <h5 class="text-warning">Your account has been temporarily disabled</h5>
+                    <p class="text-muted">Access to your account has been temporarily suspended.</p>
+                </div>
+                
+                <div class="alert alert-warning" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Access Suspended:</strong> You cannot login to the system while your account is disabled.
+                </div>
+                
+                <div class="help-section">
+                    <h6 class="card-title">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Why is my account disabled?
+                    </h6>
+                    <p class="card-text small text-muted mb-3">
+                        Accounts may be temporarily disabled for various reasons:
+                    </p>
+                    <ul class="small text-muted mb-3">
+                        <li>Administrative maintenance or updates</li>
+                        <li>Security policy compliance review</li>
+                        <li>Temporary suspension pending investigation</li>
+                        <li>Account verification requirements</li>
+                        <li>System maintenance procedures</li>
+                    </ul>
+                    <p class="small text-muted mb-0">
+                        <strong>Note:</strong> Account disabling is typically temporary and can be reversed by an administrator.
+                    </p>
+                </div>
+                
+                <div class="contact-admin-card">
+                    <h6 class="card-title text-white">
+                        <i class="fas fa-headset me-2"></i>
+                        Get Help
+                    </h6>
+                    <p class="card-text small mb-3">
+                        For immediate assistance or to inquire about re-enabling your account, please contact our support team:
+                    </p>
+                    <div class="d-grid gap-2 d-md-flex">
+                        <a href="mailto:admin@hospital.com?subject=Account%20Disabled%20Inquiry&body=Hello,%0A%0AMy%20account%20has%20been%20disabled%20and%20I%20would%20like%20to%20inquire%20about%20re-enabling%20it.%0A%0AUsername:%20[Your%20Username]%0AEmail:%20[Your%20Email]%0A%0APlease%20let%20me%20know%20what%20steps%20I%20need%20to%20take.%0A%0AThank%20you." 
+                           class="btn btn-light btn-sm">
+                            <i class="fas fa-envelope me-1"></i>
+                            Contact Administrator
+                        </a>
+                        <a href="tel:+1234567890" class="btn btn-outline-light btn-sm">
+                            <i class="fas fa-phone me-1"></i>
+                            Call Support
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <div class="approval-actions">
+                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Back to Login
+                        </a>
+                        <a href="{{ url_for('main.index') }}" class="btn btn-secondary">
+                            <i class="fas fa-home me-2"></i>
+                            Home Page
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-footer bg-light text-center security-notice">
+                <small class="text-muted">
+                    <i class="fas fa-clock me-1"></i>
+                    Account status can change. Please check back later or contact support for updates.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

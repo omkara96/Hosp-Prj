@@ -1,0 +1,364 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Edit User: {{ user.username }}</h2>
+                <p class="lead">Update user information and settings</p>
+            </div>
+            <div>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Users
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Basic User Information -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.username.label(class="form-label") }}
+                                {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else "")) }}
+                                {% if form.username.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.username.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.email.label(class="form-label") }}
+                                {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else "")) }}
+                                {% if form.email.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.email.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.password.label(class="form-label") }}
+                                {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Leave blank to keep current password") }}
+                                {% if form.password.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.password.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    Leave blank to keep the current password unchanged.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.role.label(class="form-label") }}
+                                {{ form.role(class="form-select" + (" is-invalid" if form.role.errors else ""), id="roleSelect") }}
+                                {% if form.role.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.role.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if user.role.value != form.role.data %}
+                                <div class="form-text text-warning">
+                                    <i class="fas fa-exclamation-triangle"></i> Changing role will update user permissions and may affect profile data.
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            {{ form.is_active(class="form-check-input") }}
+                            {{ form.is_active.label(class="form-check-label") }}
+                        </div>
+                        <div class="form-text">
+                            Uncheck to deactivate this user account.
+                        </div>
+                    </div>
+
+                    <!-- Doctor-specific fields -->
+                    <div id="doctorFields" class="role-specific-fields" style="display: none;">
+                        <hr>
+                        <h5><i class="fas fa-user-md"></i> Doctor Information</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.specialization.label(class="form-label") }}
+                                    {{ form.specialization(class="form-control" + (" is-invalid" if form.specialization.errors else "")) }}
+                                    {% if form.specialization.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.specialization.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.license_number.label(class="form-label") }}
+                                    {{ form.license_number(class="form-control" + (" is-invalid" if form.license_number.errors else "")) }}
+                                    {% if form.license_number.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.license_number.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.doctor_phone.label(class="form-label") }}
+                                    {{ form.doctor_phone(class="form-control" + (" is-invalid" if form.doctor_phone.errors else "")) }}
+                                    {% if form.doctor_phone.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.doctor_phone.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.consultation_fee.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.consultation_fee(class="form-control" + (" is-invalid" if form.consultation_fee.errors else "")) }}
+                                    </div>
+                                    {% if form.consultation_fee.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.consultation_fee.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patient-specific fields -->
+                    <div id="patientFields" class="role-specific-fields" style="display: none;">
+                        <hr>
+                        <h5><i class="fas fa-procedures"></i> Patient Information</h5>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.date_of_birth.label(class="form-label") }}
+                                    {{ form.date_of_birth(class="form-control" + (" is-invalid" if form.date_of_birth.errors else "")) }}
+                                    {% if form.date_of_birth.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.date_of_birth.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.gender.label(class="form-label") }}
+                                    {{ form.gender(class="form-select" + (" is-invalid" if form.gender.errors else "")) }}
+                                    {% if form.gender.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.gender.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.patient_phone.label(class="form-label") }}
+                                    {{ form.patient_phone(class="form-control" + (" is-invalid" if form.patient_phone.errors else "")) }}
+                                    {% if form.patient_phone.errors %}
+                                        <div class="invalid-feedback">
+                                            {% for error in form.patient_phone.errors %}
+                                                {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            {{ form.address.label(class="form-label") }}
+                            {{ form.address(class="form-control" + (" is-invalid" if form.address.errors else ""), rows="3") }}
+                            {% if form.address.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.address.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.emergency_contact.label(class="form-label") }}
+                            {{ form.emergency_contact(class="form-control" + (" is-invalid" if form.emergency_contact.errors else "")) }}
+                            {% if form.emergency_contact.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.emergency_contact.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Include name and phone number of emergency contact person.
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            {{ form.medical_history.label(class="form-label") }}
+                            {{ form.medical_history(class="form-control" + (" is-invalid" if form.medical_history.errors else ""), rows="4") }}
+                            {% if form.medical_history.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.medical_history.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">
+                                Include any relevant medical conditions, allergies, or previous treatments.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('admin.users') }}" class="btn btn-secondary me-md-2">Cancel</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Information Card -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-info-circle"></i> User Information</h6>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">User ID:</dt>
+                    <dd class="col-sm-8">{{ user.id }}</dd>
+                    
+                    <dt class="col-sm-4">Created:</dt>
+                    <dd class="col-sm-8">{{ user.created_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+                    
+                    <dt class="col-sm-4">Last Updated:</dt>
+                    <dd class="col-sm-8">{{ user.updated_at.strftime('%Y-%m-%d %H:%M') }}</dd>
+                    
+                    <dt class="col-sm-4">Current Status:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6><i class="fas fa-user-tag"></i> Current Role Information</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Current Role:</strong> 
+                    {% if user.role.value == 'ADMIN' %}
+                        <span class="badge bg-danger">Administrator</span>
+                    {% elif user.role.value == 'DOCTOR' %}
+                        <span class="badge bg-primary">Doctor</span>
+                    {% elif user.role.value == 'PATIENT' %}
+                        <span class="badge bg-success">Patient</span>
+                    {% elif user.role.value == 'RECEPTION_MANAGER' %}
+                        <span class="badge bg-info">Reception Manager</span>
+                    {% endif %}
+                </p>
+                
+                {% if user.role.value == 'DOCTOR' and user.doctor_profile %}
+                    <p><strong>Specialization:</strong> {{ user.doctor_profile.specialization or 'Not set' }}</p>
+                    <p><strong>License:</strong> {{ user.doctor_profile.license_number or 'Not set' }}</p>
+                {% elif user.role.value == 'PATIENT' and user.patient_profile %}
+                    <p><strong>Phone:</strong> {{ user.patient_profile.phone or 'Not set' }}</p>
+                    <p><strong>DOB:</strong> {{ user.patient_profile.date_of_birth.strftime('%Y-%m-%d') if user.patient_profile.date_of_birth else 'Not set' }}</p>
+                {% endif %}
+                
+                <a href="{{ url_for('admin.view_user_profile', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-eye"></i> View Full Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('roleSelect');
+    const doctorFields = document.getElementById('doctorFields');
+    const patientFields = document.getElementById('patientFields');
+    
+    function toggleRoleFields() {
+        const selectedRole = roleSelect.value;
+        console.log('Selected role:', selectedRole); // Debug log
+        
+        // Hide all role-specific fields
+        doctorFields.style.display = 'none';
+        patientFields.style.display = 'none';
+        
+        // Show relevant fields based on selected role
+        if (selectedRole === 'DOCTOR') {
+            doctorFields.style.display = 'block';
+            console.log('Showing doctor fields'); // Debug log
+        } else if (selectedRole === 'PATIENT') {
+            patientFields.style.display = 'block';
+            console.log('Showing patient fields'); // Debug log
+        }
+    }
+    
+    // Small delay to ensure form is fully populated
+    setTimeout(function() {
+        console.log('Initial role value:', roleSelect.value); // Debug log
+        toggleRoleFields();
+    }, 100);
+    
+    // Toggle when role changes
+    roleSelect.addEventListener('change', toggleRoleFields);
+});
+</script>
+{% endblock %}

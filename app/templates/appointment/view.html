@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment Details{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="card-title">Appointment Details</h3>
+                    <div>
+                        <a href="{{ url_for('appointment.view_appointments') }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Appointments
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Appointment Information</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Date & Time:</strong></td>
+                                    <td>{{ appointment.appointment_date.strftime('%A, %B %d, %Y at %I:%M %p') }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Duration:</strong></td>
+                                    <td>{{ appointment.duration }} minutes</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Status:</strong></td>
+                                    <td>
+                                        <span class="badge 
+                                            {% if appointment.status.value == 'SCHEDULED' %}bg-primary
+                                            {% elif appointment.status.value == 'COMPLETED' %}bg-success
+                                            {% elif appointment.status.value == 'CANCELLED' %}bg-danger
+                                            {% else %}bg-warning{% endif %}">
+                                            {{ appointment.status.value.replace('_', ' ').title() }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Fee:</strong></td>
+                                    <td>₹{{ "%.2f"|format(appointment.fee_amount) }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Created:</strong></td>
+                                    <td>{{ appointment.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Created By:</strong></td>
+                                    <td>{{ appointment.created_by_user.username }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5>Participants</h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Patient:</strong></td>
+                                    <td>
+                                        {{ appointment.patient.user.username }}
+                                        {% if appointment.patient.user.email %}
+                                            <br><small class="text-muted">{{ appointment.patient.user.email }}</small>
+                                        {% endif %}
+                                        {% if appointment.patient.phone %}
+                                            <br><small class="text-muted">{{ appointment.patient.phone }}</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Doctor:</strong></td>
+                                    <td>
+                                        Dr. {{ appointment.doctor.user.username }}
+                                        <br><small class="text-muted">{{ appointment.doctor.specialization }}</small>
+                                        {% if appointment.doctor.phone %}
+                                            <br><small class="text-muted">{{ appointment.doctor.phone }}</small>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    {% if appointment.notes %}
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>Notes</h5>
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        {{ appointment.notes|nl2br|safe }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if appointment.status.value == 'COMPLETED' and appointment.medical_record %}
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <h5>Medical Record</h5>
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <p><strong>Diagnosis:</strong></p>
+                                                <div class="bg-white p-2 rounded mb-3">{{ appointment.medical_record[0].diagnosis|nl2br|safe }}</div>
+                                                
+                                                {% if appointment.medical_record[0].treatment %}
+                                                    <p><strong>Treatment:</strong></p>
+                                                    <div class="bg-white p-2 rounded mb-3">{{ appointment.medical_record[0].treatment|nl2br|safe }}</div>
+                                                {% endif %}
+                                            </div>
+                                            <div class="col-md-6">
+                                                {% if appointment.medical_record[0].prescription %}
+                                                    <p><strong>Prescription:</strong></p>
+                                                    <div class="bg-white p-2 rounded mb-3">{{ appointment.medical_record[0].prescription|nl2br|safe }}</div>
+                                                {% endif %}
+                                                
+                                                {% if appointment.medical_record[0].notes %}
+                                                    <p><strong>Medical Notes:</strong></p>
+                                                    <div class="bg-white p-2 rounded mb-3">{{ appointment.medical_record[0].notes|nl2br|safe }}</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">
+                                            Record created: {{ appointment.medical_record[0].created_at.strftime('%Y-%m-%d %H:%M') }}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="btn-group">
+                                {% if current_user.role.value in ['ADMIN', 'RECEPTION_MANAGER'] %}
+                                    <a href="{{ url_for('appointment.edit_appointment', appointment_id=appointment.id) }}" 
+                                       class="btn btn-outline-primary">
+                                        <i class="fas fa-edit"></i> Edit Appointment
+                                    </a>
+                                {% endif %}
+                                
+                                {% if appointment.status.value == 'SCHEDULED' %}
+                                    {% if current_user.role.value == 'DOCTOR' %}
+                                        <a href="{{ url_for('appointment.complete_appointment', appointment_id=appointment.id) }}" 
+                                           class="btn btn-success">
+                                            <i class="fas fa-check-circle"></i> Complete Appointment
+                                        </a>
+                                    {% endif %}
+                                    
+                                    {% if current_user.role.value in ['ADMIN', 'DOCTOR', 'RECEPTION_MANAGER'] %}
+                                        <a href="{{ url_for('appointment.update_appointment_status', appointment_id=appointment.id) }}" 
+                                           class="btn btn-outline-info">
+                                            <i class="fas fa-edit"></i> Update Status
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <form method="POST" action="{{ url_for('appointment.cancel_appointment', appointment_id=appointment.id) }}" 
+                                          style="display: inline;" onsubmit="return confirm('Are you sure you want to cancel this appointment?')">
+                                        <button type="submit" class="btn btn-outline-danger">
+                                            <i class="fas fa-times"></i> Cancel Appointment
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

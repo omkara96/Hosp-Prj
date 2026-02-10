@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "macros/forms.html" import render_field, render_form, render_validation_summary %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0 d-flex align-items-center text-white">
+                    <i class="fas fa-sign-in-alt me-2"></i>
+                    Sign In
+                </h4>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted mb-4">Please sign in to access your account.</p>
+                
+                <!-- Approval Status Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            {% if 'pending' in message.lower() %}
+                                <div class="alert alert-warning approval-status approval-pending alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-clock me-2"></i>
+                                    <strong>Account Pending:</strong> {{ message }}
+                                    <div class="mt-2">
+                                        <a href="{{ url_for('auth.pending_approval') }}" class="btn btn-sm btn-outline-warning">
+                                            <i class="fas fa-info-circle me-1"></i>
+                                            Learn More
+                                        </a>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% elif 'rejected' in message.lower() %}
+                                <div class="alert alert-danger approval-status approval-rejected alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-times-circle me-2"></i>
+                                    <strong>Account Rejected:</strong> {{ message }}
+                                    <div class="mt-2">
+                                        <small class="d-block text-muted mb-2">
+                                            If you believe this is an error, please contact the system administrator.
+                                        </small>
+                                        <a href="mailto:admin@hospital.com?subject=Account%20Rejection%20Inquiry" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-envelope me-1"></i>
+                                            Contact Admin
+                                        </a>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% elif 'deactivated' in message.lower() or 'disabled' in message.lower() %}
+                                <div class="alert alert-warning approval-status approval-disabled alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-user-slash me-2"></i>
+                                    <strong>Account Disabled:</strong> {{ message }}
+                                    <div class="mt-2">
+                                        <small class="d-block text-muted mb-2">
+                                            Your account has been temporarily disabled. Please contact an administrator for assistance.
+                                        </small>
+                                        <a href="mailto:admin@hospital.com?subject=Account%20Disabled%20Inquiry" class="btn btn-sm btn-outline-warning">
+                                            <i class="fas fa-envelope me-1"></i>
+                                            Contact Admin
+                                        </a>
+                                    </div>
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% elif category == 'danger' %}
+                                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% elif category == 'warning' %}
+                                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-exclamation-circle me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% elif category == 'success' %}
+                                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% elif category == 'info' %}
+                                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                
+                {{ render_validation_summary(form) }}
+                
+                {% call render_form(form, class="needs-validation", novalidate=true) %}
+                    {{ render_field(form.username, 
+                        placeholder="Enter your username",
+                        help_text="Use the username provided by your administrator") }}
+                    
+                    {{ render_field(form.password, 
+                        placeholder="Enter your password",
+                        help_text="Password is case-sensitive") }}
+                    
+                    {{ render_field(form.remember_me, 
+                        help_text="Keep me signed in on this device") }}
+                    
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            {{ form.submit.label.text }}
+                        </button>
+                    </div>
+                {% endcall %}
+                
+                <div class="text-center">
+                    <a href="{{ url_for('auth.reset_password_request') }}" 
+                       class="text-decoration-none small"
+                       data-bs-toggle="tooltip"
+                       title="Reset your password via email">
+                        <i class="fas fa-key me-1"></i>
+                        Forgot your password?
+                    </a>
+                </div>
+            </div>
+            
+            <div class="card-footer bg-light text-center">
+                <small class="text-muted">
+                    Don't have an account? 
+                    <a href="{{ url_for('auth.register') }}" class="text-decoration-none fw-bold">
+                        Register here
+                    </a>
+                </small>
+            </div>
+        </div>
+        
+        <!-- Security Notice -->
+        <div class="alert alert-info mt-3" role="alert">
+            <i class="fas fa-shield-alt me-2"></i>
+            <small>
+                <strong>Security Notice:</strong> 
+                Your session will automatically expire after 30 minutes of inactivity for your protection.
+            </small>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Fix Billing Records</h2>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Admin
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Current Status -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Current Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-primary">{{ verification.total_cancelled_appointments }}</h4>
+                            <small class="text-muted">Cancelled Appointments</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-info">{{ summary.total_records }}</h4>
+                            <small class="text-muted">Total Billing Records</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-warning">₹{{ "%.2f"|format(summary.total_outstanding) }}</h4>
+                            <small class="text-muted">Outstanding Balance</small>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            {% if verification.is_consistent %}
+                                <h4 class="text-success"><i class="fas fa-check-circle"></i></h4>
+                                <small class="text-muted">All Consistent</small>
+                            {% else %}
+                                <h4 class="text-danger"><i class="fas fa-exclamation-triangle"></i></h4>
+                                <small class="text-muted">Issues Found</small>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Issues Details -->
+{% if not verification.is_consistent %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Issues Found</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% if verification.billing_status_issues > 0 %}
+                    <div class="col-md-6">
+                        <div class="alert alert-warning">
+                            <strong>{{ verification.billing_status_issues }}</strong> billing records have incorrect status
+                            <br><small>These should be marked as CANCELLED</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if verification.billing_balance_issues > 0 %}
+                    <div class="col-md-6">
+                        <div class="alert alert-warning">
+                            <strong>{{ verification.billing_balance_issues }}</strong> billing records have outstanding balance
+                            <br><small>These should have ₹0.00 outstanding</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="mt-3">
+                    <form method="POST" onsubmit="return confirm('Are you sure you want to fix all billing records for cancelled appointments? This will set their status to CANCELLED and outstanding balance to ₹0.00.')">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-wrench"></i> Fix All Issues
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Billing Status Breakdown -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Billing Status Breakdown</h5>
+            </div>
+            <div class="card-body">
+                {% if summary.by_status %}
+                <div class="row">
+                    {% for status, count in summary.by_status.items() %}
+                    <div class="col-md-2">
+                        <div class="text-center">
+                            <h5 class="
+                                {% if status == 'CANCELLED' %}text-success
+                                {% elif status == 'PENDING' %}text-warning
+                                {% elif status == 'PAID' %}text-info
+                                {% elif status == 'PARTIAL' %}text-primary
+                                {% else %}text-secondary{% endif %}
+                            ">{{ count }}</h5>
+                            <small class="text-muted">{{ status }}</small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">No billing records found for cancelled appointments.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Financial Summary -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Financial Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h5 class="text-info">₹{{ "%.2f"|format(summary.total_amount) }}</h5>
+                            <small class="text-muted">Total Billed Amount</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h5 class="text-success">₹{{ "%.2f"|format(summary.total_paid) }}</h5>
+                            <small class="text-muted">Total Paid Amount</small>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <h5 class="text-warning">₹{{ "%.2f"|format(summary.total_outstanding) }}</h5>
+                            <small class="text-muted">Total Outstanding</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if verification.is_consistent %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="alert alert-success">
+            <h5><i class="fas fa-check-circle"></i> All Good!</h5>
+            <p class="mb-0">All billing records for cancelled appointments are properly configured with CANCELLED status and ₹0.00 outstanding balance.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

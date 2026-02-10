@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Appointment{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Edit Appointment</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Patient:</strong> {{ appointment.patient.user.username }}
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Doctor:</strong> Dr. {{ appointment.doctor.user.username }} - {{ appointment.doctor.specialization }}
+                        </div>
+                    </div>
+                    
+                    <form method="POST" id="appointmentEditForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.appointment_date.label(class="form-label") }}
+                                    {{ form.appointment_date(class="form-control", id="appointmentDate") }}
+                                    {% if form.appointment_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.appointment_time.label(class="form-label") }}
+                                    {{ form.appointment_time(class="form-control", id="appointmentTime") }}
+                                    {% if form.appointment_time.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_time.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.duration.label(class="form-label") }}
+                                    {{ form.duration(class="form-select") }}
+                                    {% if form.duration.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.duration.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.fee_amount.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.fee_amount(class="form-control", step="0.01") }}
+                                    </div>
+                                    {% if form.fee_amount.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.fee_amount.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                    <small class="form-text text-muted">Leave empty to auto-calculate based on doctor's fee</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.notes.label(class="form-label") }}
+                            {{ form.notes(class="form-control", rows="3") }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.notes.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Medical Record Integration Section -->
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <div class="form-check">
+                                    {{ form.add_medical_record(class="form-check-input", id="addMedicalRecord") }}
+                                    {{ form.add_medical_record.label(class="form-check-label fw-bold") }}
+                                </div>
+                                <small class="text-muted d-block mt-1">
+                                    Check this box to add a medical record while updating the appointment. 
+                                    This is useful for documenting patient care during or after the appointment.
+                                </small>
+                            </div>
+                            <div class="card-body collapse" id="medicalRecordSection">
+                                <div class="alert alert-info" role="alert">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Medical Record Integration:</strong> The medical record created here will be linked to this appointment 
+                                    and will appear in the patient's medical history. At least the diagnosis field is required.
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            {{ form.diagnosis.label(class="form-label") }}
+                                            <span class="text-danger">*</span>
+                                            {{ form.diagnosis(class="form-control", rows="4") }}
+                                            {% if form.diagnosis.errors %}
+                                                <div class="text-danger">
+                                                    {% for error in form.diagnosis.errors %}
+                                                        <small>{{ error }}</small>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                            <small class="form-text text-muted">Required when adding medical record</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            {{ form.treatment.label(class="form-label") }}
+                                            {{ form.treatment(class="form-control", rows="4") }}
+                                            {% if form.treatment.errors %}
+                                                <div class="text-danger">
+                                                    {% for error in form.treatment.errors %}
+                                                        <small>{{ error }}</small>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            {{ form.prescription.label(class="form-label") }}
+                                            {{ form.prescription(class="form-control", rows="3") }}
+                                            {% if form.prescription.errors %}
+                                                <div class="text-danger">
+                                                    {% for error in form.prescription.errors %}
+                                                        <small>{{ error }}</small>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            {{ form.medical_notes.label(class="form-label") }}
+                                            {{ form.medical_notes(class="form-control", rows="3") }}
+                                            {% if form.medical_notes.errors %}
+                                                <div class="text-danger">
+                                                    {% for error in form.medical_notes.errors %}
+                                                        <small>{{ error }}</small>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('appointment.view_appointment', appointment_id=appointment.id) }}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Update Appointment</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const appointmentDate = document.getElementById('appointmentDate');
+    const addMedicalRecordCheckbox = document.getElementById('addMedicalRecord');
+    const medicalRecordSection = document.getElementById('medicalRecordSection');
+    
+    // Set minimum date to today
+    const today = new Date().toISOString().split('T')[0];
+    appointmentDate.min = today;
+    
+    // Medical record section toggle functionality
+    function toggleMedicalRecordSection() {
+        if (addMedicalRecordCheckbox.checked) {
+            medicalRecordSection.classList.add('show');
+            // Focus on diagnosis field when section is opened
+            setTimeout(() => {
+                const diagnosisField = document.querySelector('#diagnosis');
+                if (diagnosisField) {
+                    diagnosisField.focus();
+                }
+            }, 300);
+        } else {
+            medicalRecordSection.classList.remove('show');
+            // Clear medical record fields when section is hidden
+            clearMedicalRecordFields();
+        }
+    }
+    
+    // Clear medical record fields
+    function clearMedicalRecordFields() {
+        const medicalFields = ['diagnosis', 'treatment', 'prescription', 'medical_notes'];
+        medicalFields.forEach(fieldName => {
+            const field = document.querySelector(`[name="${fieldName}"]`);
+            if (field) {
+                field.value = '';
+            }
+        });
+    }
+    
+    // Initialize the section state based on checkbox
+    if (addMedicalRecordCheckbox.checked) {
+        medicalRecordSection.classList.add('show');
+    }
+    
+    // Add event listener for checkbox changes
+    addMedicalRecordCheckbox.addEventListener('change', toggleMedicalRecordSection);
+    
+    // Form validation enhancement for medical record fields
+    const form = document.getElementById('appointmentEditForm');
+    form.addEventListener('submit', function(e) {
+        if (addMedicalRecordCheckbox.checked) {
+            const diagnosisField = document.querySelector('[name="diagnosis"]');
+            if (!diagnosisField.value.trim()) {
+                e.preventDefault();
+                alert('Diagnosis is required when adding a medical record.');
+                diagnosisField.focus();
+                return false;
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

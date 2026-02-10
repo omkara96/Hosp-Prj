@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Complete Appointment{% endblock %}
+
+{% block extra_css %}
+<style>
+.billing-item-row {
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+    padding: 0.75rem;
+    background-color: #f8f9fa;
+    transition: background-color 0.2s ease;
+}
+
+.billing-item-row:hover {
+    background-color: #e9ecef;
+}
+
+#billingItemsContainer:empty::after {
+    content: "No additional billing items added yet. Click 'Add Item' to add billing items.";
+    display: block;
+    text-align: center;
+    color: #6c757d;
+    font-style: italic;
+    padding: 2rem;
+    border: 2px dashed #dee2e6;
+    border-radius: 0.375rem;
+}
+
+.input-group-text {
+    font-weight: 600;
+}
+
+#billingSummary {
+    font-size: 0.95rem;
+}
+
+#billingSummary li:last-child {
+    font-size: 1.1rem;
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid #dee2e6;
+}
+
+.is-invalid {
+    border-color: #dc3545;
+}
+
+.invalid-feedback {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    font-size: 0.875em;
+    color: #dc3545;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Complete Appointment</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h5>Appointment Details</h5>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>Patient:</strong> {{ appointment.patient.user.username }}</p>
+                                            <p><strong>Date & Time:</strong> {{ appointment.appointment_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>Duration:</strong> {{ appointment.duration }} minutes</p>
+                                            <p><strong>Fee:</strong> ₹{{ "%.2f"|format(appointment.fee_amount) }}</p>
+                                        </div>
+                                    </div>
+                                    {% if appointment.notes %}
+                                        <p><strong>Appointment Notes:</strong></p>
+                                        <div class="bg-white p-2 rounded">{{ appointment.notes|nl2br|safe }}</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="POST" id="appointmentCompleteForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.diagnosis.label(class="form-label") }}
+                                    <span class="text-danger">*</span>
+                                    {{ form.diagnosis(class="form-control", rows="4") }}
+                                    {% if form.diagnosis.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.diagnosis.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.treatment.label(class="form-label") }}
+                                    {{ form.treatment(class="form-control", rows="4") }}
+                                    {% if form.treatment.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.treatment.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.prescription.label(class="form-label") }}
+                                    {{ form.prescription(class="form-control", rows="3") }}
+                                    {% if form.prescription.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.prescription.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.notes.label(class="form-label") }}
+                                    {{ form.notes(class="form-control", rows="3") }}
+                                    {% if form.notes.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.notes.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.follow_up_required.label(class="form-label") }}
+                                    {{ form.follow_up_required(class="form-select", id="followUpSelect") }}
+                                    {% if form.follow_up_required.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.follow_up_required.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3" id="followUpNotesDiv" style="display: none;">
+                                    {{ form.follow_up_notes.label(class="form-label") }}
+                                    {{ form.follow_up_notes(class="form-control", rows="3") }}
+                                    {% if form.follow_up_notes.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.follow_up_notes.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Enhanced Billing Section -->
+                        <div class="card mb-4">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">
+                                    <i class="fas fa-rupee-sign"></i> Billing Information
+                                </h5>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#billingSection" aria-expanded="false">
+                                    <i class="fas fa-chevron-down"></i> Toggle Billing
+                                </button>
+                            </div>
+                            <div class="card-body collapse" id="billingSection">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Consultation Fee</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">₹</span>
+                                                <input type="number" class="form-control" id="consultationFee" name="consultation_fee" 
+                                                       value="{{ appointment.fee_amount }}" step="0.01" min="0" max="99999.99">
+                                            </div>
+                                            <small class="form-text text-muted">Edit the consultation fee if needed</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Total Amount</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">₹</span>
+                                                <input type="text" class="form-control" id="totalAmount" readonly value="{{ '%.2f'|format(appointment.fee_amount) }}">
+                                            </div>
+                                            <small class="form-text text-muted">Automatically calculated total</small>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label mb-0">Additional Billing Items</label>
+                                        <button type="button" class="btn btn-sm btn-primary" id="addBillingItem">
+                                            <i class="fas fa-plus"></i> Add Item
+                                        </button>
+                                    </div>
+                                    
+                                    <div id="billingItemsContainer">
+                                        <!-- Dynamic billing items will be added here -->
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>Billing Summary:</strong>
+                                    <ul class="mb-0 mt-2" id="billingSummary">
+                                        <li>Consultation Fee: ₹<span id="summaryConsultationFee">{{ "%.2f"|format(appointment.fee_amount) }}</span></li>
+                                        <li>Additional Items: ₹<span id="summaryAdditionalItems">0.00</span></li>
+                                        <li><strong>Total Amount: ₹<span id="summaryTotal">{{ "%.2f"|format(appointment.fee_amount) }}</span></strong></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> Completing this appointment will:
+                            <ul class="mb-0 mt-2">
+                                <li>Mark the appointment as completed</li>
+                                <li>Create a medical record with the provided information</li>
+                                <li>Generate billing records with the specified amounts</li>
+                                <li>Make the medical record available to the patient</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('appointment.view_appointment', appointment_id=appointment.id) }}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-success" id="completeAppointmentBtn">
+                                <i class="fas fa-check"></i> Complete Appointment
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Billing Item Template (hidden) -->
+<div id="billingItemTemplate" style="display: none;">
+    <div class="billing-item-row mb-2">
+        <div class="row">
+            <div class="col-md-6">
+                <input type="text" class="form-control" name="additional_items-__INDEX__-description" placeholder="Item description..." maxlength="200">
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text">₹</span>
+                    <input type="number" class="form-control billing-amount" name="additional_items-__INDEX__-amount" placeholder="0.00" step="0.01" min="0" max="99999.99">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-billing-item" title="Remove this item">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/billing.js') }}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const followUpSelect = document.getElementById('followUpSelect');
+    const followUpNotesDiv = document.getElementById('followUpNotesDiv');
+    
+    // Follow-up notes toggle
+    function toggleFollowUpNotes() {
+        if (followUpSelect && followUpNotesDiv) {
+            if (followUpSelect.value === 'yes') {
+                followUpNotesDiv.style.display = 'block';
+            } else {
+                followUpNotesDiv.style.display = 'none';
+            }
+        }
+    }
+    
+    if (followUpSelect) {
+        followUpSelect.addEventListener('change', toggleFollowUpNotes);
+        toggleFollowUpNotes();
+    }
+    
+    // Enhanced billing confirmation dialog
+    const form = document.getElementById('appointmentCompleteForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const totalAmount = document.getElementById('totalAmount').value;
+            const confirmMessage = `Are you sure you want to complete this appointment with a total billing amount of ₹${totalAmount}?\n\nThis action cannot be undone.`;
+            
+            if (!confirm(confirmMessage)) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}

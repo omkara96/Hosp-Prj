@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2 class="mb-4">Financial Dashboard</h2>
+
+            <!-- Financial Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Monthly Income</h6>
+                                    <h4>₹{{ "%.2f"|format(monthly_income) }}</h4>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-arrow-up fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Monthly Expenses</h6>
+                                    <h4>₹{{ "%.2f"|format(monthly_expenses) }}</h4>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-arrow-down fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-{{ 'success' if net_income >= 0 else 'warning' }} text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Net Income</h6>
+                                    <h4>₹{{ "%.2f"|format(net_income) }}</h4>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-chart-line fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="card-title">Outstanding Balance</h6>
+                                    <h4>₹{{ "%.2f"|format(total_outstanding) }}</h4>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.billing_list') }}" class="btn btn-outline-primary w-100 mb-2">
+                                        <i class="fas fa-file-invoice-dollar"></i><br>
+                                        Manage Billing
+                                    </a>
+                                </div>
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.create_billing') }}" class="btn btn-outline-success w-100 mb-2">
+                                        <i class="fas fa-plus-circle"></i><br>
+                                        Create Bill
+                                    </a>
+                                </div>
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.analytics') }}" class="btn btn-outline-info w-100 mb-2">
+                                        <i class="fas fa-chart-line"></i><br>
+                                        Financial Analytics
+                                    </a>
+                                </div>
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.enhanced_billing_report') }}" class="btn btn-outline-info w-100 mb-2">
+                                        <i class="fas fa-file-alt"></i><br>
+                                        Enhanced Billing Report
+                                    </a>
+                                </div>
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.salary_list') }}" class="btn btn-outline-warning w-100 mb-2">
+                                        <i class="fas fa-money-check-alt"></i><br>
+                                        Salary Management
+                                    </a>
+                                </div>
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.expense_list') }}" class="btn btn-outline-danger w-100 mb-2">
+                                        <i class="fas fa-receipt"></i><br>
+                                        Expense Management
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-md-2">
+                                    <a href="{{ url_for('financial.transaction_list') }}" class="btn btn-outline-secondary w-100 mb-2">
+                                        <i class="fas fa-list"></i><br>
+                                        View Transactions
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Billing Summary -->
+            {% if billing_summary %}
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">This Month's Billing Breakdown</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="text-center">
+                                        <h6 class="text-muted">Consultation Fees</h6>
+                                        <h4 class="text-primary">₹{{ "%.2f"|format(billing_summary.consultation_fees_total) }}</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="text-center">
+                                        <h6 class="text-muted">Additional Services</h6>
+                                        <h4 class="text-success">₹{{ "%.2f"|format(billing_summary.additional_items_total) }}</h4>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <span>Total Bills:</span>
+                                <strong>{{ billing_summary.total_bills }}</strong>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Total Billed:</span>
+                                <strong>₹{{ "%.2f"|format(billing_summary.total_billed_amount) }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Top Additional Services</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if billing_summary.top_additional_services %}
+                                {% set items_list = billing_summary.top_additional_services.items()|list %}
+                                {% for service, data in items_list[:5] %}
+                                <div class="d-flex justify-content-between mb-2">
+                                    <div>
+                                        <small>{{ service }}</small><br>
+                                        <span class="badge bg-primary">{{ data.count }}x</span>
+                                    </div>
+                                    <strong>₹{{ "%.2f"|format(data.total_amount) }}</strong>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted">No additional services this month.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Alerts -->
+            {% if overdue_count > 0 %}
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Attention:</strong> You have {{ overdue_count }} overdue bill{{ 's' if overdue_count != 1 else '' }}.
+                        <a href="{{ url_for('financial.billing_list', status='overdue') }}" class="alert-link">View overdue bills</a>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Recent Transactions -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Recent Transactions</h5>
+                            <a href="{{ url_for('financial.transaction_list') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_transactions %}
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Type</th>
+                                            <th>Category</th>
+                                            <th>Amount</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for transaction in recent_transactions %}
+                                        <tr>
+                                            <td>{{ transaction.transaction_date.strftime('%m/%d %H:%M') }}</td>
+                                            <td>
+                                                <span class="badge badge-sm {{ 'bg-success' if transaction.transaction_type.value == 'INCOME' else 'bg-danger' }}">
+                                                    {{ transaction.transaction_type.value }}
+                                                </span>
+                                            </td>
+                                            <td>{{ transaction.category }}</td>
+                                            <td class="{{ 'text-success' if transaction.transaction_type.value == 'INCOME' else 'text-danger' }}">
+                                                {{ '+' if transaction.transaction_type.value == 'INCOME' else '-' }}₹{{ "%.2f"|format(transaction.amount) }}
+                                            </td>
+                                            <td>
+                                                <span title="{{ transaction.description }}">
+                                                    {{ transaction.description[:30] }}{% if transaction.description|length > 30 %}...{% endif %}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-3">
+                                <i class="fas fa-receipt fa-2x text-muted mb-2"></i>
+                                <p class="text-muted">No recent transactions</p>
+                                <a href="{{ url_for('financial.create_transaction') }}" class="btn btn-primary btn-sm">
+                                    Record First Transaction
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

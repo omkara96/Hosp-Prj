@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Financial Analytics</h2>
+                <div>
+                    <a href="{{ url_for('financial.expense_report') }}" class="btn btn-outline-primary">
+                        <i class="fas fa-chart-bar"></i> Expense Report
+                    </a>
+                    <a href="{{ url_for('financial.salary_report') }}" class="btn btn-outline-success">
+                        <i class="fas fa-money-check-alt"></i> Salary Report
+                    </a>
+                </div>
+            </div>
+
+            <!-- Key Performance Indicators -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="text-white">Monthly Revenue</h6>
+                                    <h3 class="text-white">₹{{ "%.0f"|format(monthly_income) }}</h3>
+                                    <small class="text-white-50">{{ revenue_growth }}% vs last month</small>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-arrow-up fa-2x text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="text-white">Monthly Expenses</h6>
+                                    <h3 class="text-white">₹{{ "%.0f"|format(monthly_expenses) }}</h3>
+                                    <small class="text-white-50">{{ expense_growth }}% vs last month</small>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-arrow-down fa-2x text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="text-white">Profit Margin</h6>
+                                    <h3 class="text-white">{{ profit_margin }}%</h3>
+                                    <small class="text-white-50">{{ margin_change }}% vs last month</small>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-percentage fa-2x text-white"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h6 class="text-dark">Outstanding</h6>
+                                    <h3 class="text-dark">₹{{ "%.0f"|format(total_outstanding) }}</h3>
+                                    <small class="text-dark">{{ outstanding_count }} bills</small>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="fas fa-exclamation-triangle fa-2x text-dark"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row mb-4">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Revenue vs Expenses Trend</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="revenueExpenseChart" height="100"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Expense Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="expenseDistributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Health Indicators -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Financial Health Score</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="text-center">
+                                        <div class="progress-circle" data-percentage="{{ financial_health_score }}">
+                                            <span class="progress-left">
+                                                <span class="progress-bar"></span>
+                                            </span>
+                                            <span class="progress-right">
+                                                <span class="progress-bar"></span>
+                                            </span>
+                                            <div class="progress-value">{{ financial_health_score }}%</div>
+                                        </div>
+                                        <h6 class="mt-2">Overall Health</h6>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Health Factors:</h6>
+                                    <div class="mb-2">
+                                        <small>Revenue Growth</small>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-success" style="width: {{ revenue_growth + 50 }}%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <small>Expense Control</small>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-warning" style="width: {{ 100 - expense_growth if expense_growth > 0 else 100 }}%"></div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <small>Collection Rate</small>
+                                        <div class="progress" style="height: 8px;">
+                                            <div class="progress-bar bg-info" style="width: {{ collection_rate }}%"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Key Metrics</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="metric-item">
+                                        <h4 class="text-primary">₹{{ "%.0f"|format(avg_appointment_value) }}</h4>
+                                        <small class="text-muted">Avg Appointment Value</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="metric-item">
+                                        <h4 class="text-success">{{ appointments_this_month }}</h4>
+                                        <small class="text-muted">Appointments This Month</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="metric-item">
+                                        <h4 class="text-warning">₹{{ "%.0f"|format(monthly_payroll) }}</h4>
+                                        <small class="text-muted">Monthly Payroll</small>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="metric-item">
+                                        <h4 class="text-info">{{ "%.1f"|format(days_outstanding) }}</h4>
+                                        <small class="text-muted">Avg Days Outstanding</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Recent Large Transactions</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if large_transactions %}
+                            {% for transaction in large_transactions %}
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    <strong>{{ transaction.category }}</strong>
+                                    <br><small class="text-muted">{{ transaction.transaction_date.strftime('%Y-%m-%d') }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <strong class="{{ 'text-success' if transaction.transaction_type.value == 'INCOME' else 'text-danger' }}">
+                                        {{ '+' if transaction.transaction_type.value == 'INCOME' else '-' }}₹{{ "%.2f"|format(transaction.amount) }}
+                                    </strong>
+                                </div>
+                            </div>
+                            {% if not loop.last %}<hr>{% endif %}
+                            {% endfor %}
+                            {% else %}
+                            <p class="text-muted">No large transactions recently</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Payment Alerts</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if overdue_bills %}
+                            {% for bill in overdue_bills[:5] %}
+                            <div class="alert alert-warning py-2">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <strong>{{ bill.patient.user.username }}</strong>
+                                        <br><small>Due: {{ bill.due_date.strftime('%Y-%m-%d') }}</small>
+                                    </div>
+                                    <div class="text-end">
+                                        <strong>₹{{ "%.2f"|format(bill.outstanding_balance) }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            {% else %}
+                            <div class="alert alert-success">
+                                <i class="fas fa-check-circle"></i> No overdue payments
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+// Revenue vs Expenses Chart
+const revenueExpenseCtx = document.getElementById('revenueExpenseChart').getContext('2d');
+new Chart(revenueExpenseCtx, {
+    type: 'line',
+    data: {
+        labels: {{ chart_labels|safe }},
+        datasets: [{
+            label: 'Revenue',
+            data: {{ revenue_data|safe }},
+            borderColor: 'rgb(75, 192, 192)',
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            tension: 0.1
+        }, {
+            label: 'Expenses',
+            data: {{ expense_data|safe }},
+            borderColor: 'rgb(255, 99, 132)',
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.dataset.label + ': ₹' + context.parsed.y.toLocaleString();
+                    }
+                }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return '₹' + value.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Expense Distribution Chart
+const expenseDistCtx = document.getElementById('expenseDistributionChart').getContext('2d');
+new Chart(expenseDistCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ expense_categories|safe }},
+        datasets: [{
+            data: {{ expense_amounts|safe }},
+            backgroundColor: [
+                '#FF6384',
+                '#36A2EB',
+                '#FFCE56',
+                '#4BC0C0',
+                '#9966FF',
+                '#FF9F40'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.label + ': ₹' + context.parsed.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+
+<style>
+.metric-item {
+    text-align: center;
+    padding: 10px;
+}
+
+.progress-circle {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto;
+}
+
+.progress-circle .progress-left,
+.progress-circle .progress-right {
+    position: absolute;
+    top: 0;
+    width: 60px;
+    height: 120px;
+    overflow: hidden;
+}
+
+.progress-circle .progress-left {
+    left: 0;
+}
+
+.progress-circle .progress-right {
+    right: 0;
+}
+
+.progress-circle .progress-bar {
+    position: absolute;
+    top: 0;
+    width: 120px;
+    height: 120px;
+    border: 8px solid #28a745;
+    border-radius: 50%;
+    box-sizing: border-box;
+}
+
+.progress-circle .progress-left .progress-bar {
+    left: 0;
+    border-right: 8px solid transparent;
+    transform: rotate(0deg);
+}
+
+.progress-circle .progress-right .progress-bar {
+    right: 0;
+    border-left: 8px solid transparent;
+    transform: rotate(0deg);
+}
+
+.progress-circle .progress-value {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 24px;
+    font-weight: bold;
+    color: #28a745;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Record Financial Transaction</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.transaction_type.label(class="form-label") }}
+                                    {{ form.transaction_type(class="form-select") }}
+                                    {% if form.transaction_type.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.transaction_type.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.category.label(class="form-label") }}
+                                    {{ form.category(class="form-control", placeholder="e.g., Medical Equipment, Utilities, Consultation Fee") }}
+                                    {% if form.category.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.category.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.amount.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.amount(class="form-control", step="0.01") }}
+                                    </div>
+                                    {% if form.amount.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.amount.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.transaction_date.label(class="form-label") }}
+                                    {{ form.transaction_date(class="form-control") }}
+                                    {% if form.transaction_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.transaction_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.description.label(class="form-label") }}
+                            {{ form.description(class="form-control", rows="3", placeholder="Detailed description of the transaction...") }}
+                            {% if form.description.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.description.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('financial.transaction_list') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Transactions
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Common Categories -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6>Common Categories</h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Income Categories:</strong>
+                            <ul class="list-unstyled">
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Consultation Fee')">Consultation Fee</button></li>
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Emergency Treatment')">Emergency Treatment</button></li>
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Specialist Consultation')">Specialist Consultation</button></li>
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Medical Procedure')">Medical Procedure</button></li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Expense Categories:</strong>
+                            <ul class="list-unstyled">
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Medical Equipment')">Medical Equipment</button></li>
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Utilities')">Utilities</button></li>
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Staff Salary')">Staff Salary</button></li>
+                                <li><button type="button" class="btn btn-link p-0" onclick="setCategory('Office Supplies')">Office Supplies</button></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setCategory(category) {
+    document.getElementById('category').value = category;
+}
+
+// Set default date to today
+document.addEventListener('DOMContentLoaded', function() {
+    const dateField = document.getElementById('transaction_date');
+    if (!dateField.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateField.value = today;
+    }
+});
+</script>
+{% endblock %}

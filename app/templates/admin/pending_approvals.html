@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2>Pending User Approvals</h2>
+                    <p class="lead">Review and approve user registration requests</p>
+                </div>
+                <div>
+                    <span class="badge bg-warning fs-6">
+                        {{ pending_users.total }} pending approval{{ 's' if pending_users.total != 1 else '' }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if pending_users.items %}
+    <!-- Overdue Approvals Alert -->
+    {% if overdue_user_ids %}
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="alert alert-danger" role="alert">
+                <h5 class="alert-heading">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Overdue Approvals Require Immediate Attention
+                </h5>
+                <p class="mb-0">
+                    {{ overdue_user_ids|length }} user registration{{ 's' if overdue_user_ids|length != 1 else '' }} 
+                    {{ 'have' if overdue_user_ids|length != 1 else 'has' }} been pending for more than 7 days and require immediate review.
+                </p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('admin.bulk_approve_users') }}" id="bulkApprovalForm">
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Bulk Actions</h5>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="selectAll()">
+                                Select All
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="selectNone()">
+                                Select None
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-end">
+                            <div class="col-md-8">
+                                <label for="bulkReason" class="form-label">Reason for bulk approval:</label>
+                                <input type="text" class="form-control" id="bulkReason" name="reason" 
+                                       placeholder="Enter reason for bulk approval">
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-success" onclick="return confirmBulkApproval()">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Approve Selected
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            {% for user in pending_users.items %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card h-100 {% if user.id in overdue_user_ids %}border-danger{% endif %}">
+                    {% if user.id in overdue_user_ids %}
+                    <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="user_ids" 
+                                   value="{{ user.id }}" id="user_{{ user.id }}">
+                            <label class="form-check-label fw-bold" for="user_{{ user.id }}">
+                                {{ user.username }}
+                                <i class="fas fa-exclamation-triangle ms-1" title="Overdue approval"></i>
+                            </label>
+                        </div>
+                        <span class="badge bg-light text-dark">
+                            {{ user.role.value.replace('_', ' ').title() }}
+                        </span>
+                    </div>
+                    {% else %}
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="user_ids" 
+                                   value="{{ user.id }}" id="user_{{ user.id }}">
+                            <label class="form-check-label fw-bold" for="user_{{ user.id }}">
+                                {{ user.username }}
+                            </label>
+                        </div>
+                        <span class="badge bg-{{ 'primary' if user.role.value == 'DOCTOR' else 'success' if user.role.value == 'PATIENT' else 'info' }}">
+                            {{ user.role.value.replace('_', ' ').title() }}
+                        </span>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Email:</small><br>
+                            <span>{{ user.email }}</span>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">Registration Date:</small><br>
+                            <span>{{ user.created_at.strftime('%B %d, %Y at %I:%M %p') }}</span>
+                            {% if user.id in overdue_user_ids %}
+                            <br><small class="text-danger fw-bold">
+                                <i class="fas fa-clock me-1"></i>
+                                Overdue ({{ (moment() - user.created_at).days }} days ago)
+                            </small>
+                            {% endif %}
+                        </div>
+
+                        {% if user.role.value == 'DOCTOR' and user.doctor_profile %}
+                        <div class="mb-3">
+                            <small class="text-muted">Specialization:</small><br>
+                            <span>{{ user.doctor_profile.specialization or 'Not specified' }}</span>
+                        </div>
+                        {% endif %}
+
+                        {% if user.role.value == 'PATIENT' and user.patient_profile %}
+                        <div class="mb-3">
+                            <small class="text-muted">Phone:</small><br>
+                            <span>{{ user.patient_profile.phone or 'Not specified' }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer {% if user.id in overdue_user_ids %}bg-light{% endif %}">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <form method="POST" action="{{ url_for('admin.approve_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to approve {{ user.username }}?')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="reason" value="Individual approval">
+                                    <button type="submit" class="btn btn-success btn-sm w-100">
+                                        <i class="fas fa-check me-1"></i>
+                                        Approve
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="col-6">
+                                <form method="POST" action="{{ url_for('admin.reject_user', user_id=user.id) }}" style="display: inline;" onsubmit="return confirmReject('{{ user.username }}')">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="reason" id="reject_reason_{{ user.id }}" value="">
+                                    <button type="submit" class="btn btn-danger btn-sm w-100">
+                                        <i class="fas fa-times me-1"></i>
+                                        Reject
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </form>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                    <h4>No Pending Approvals</h4>
+                    <p class="text-muted">All user registrations have been processed.</p>
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-primary">
+                        <i class="fas fa-users me-2"></i>
+                        View All Users
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Pagination -->
+    {% if pending_users.pages > 1 %}
+    <div class="row mt-4">
+        <div class="col-12">
+            <nav aria-label="Pending approvals pagination">
+                <ul class="pagination justify-content-center">
+                    {% if pending_users.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.pending_approvals', page=pending_users.prev_num) }}">
+                                Previous
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in pending_users.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num != pending_users.page %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('admin.pending_approvals', page=page_num) }}">
+                                        {{ page_num }}
+                                    </a>
+                                </li>
+                            {% else %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pending_users.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('admin.pending_approvals', page=pending_users.next_num) }}">
+                                Next
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Approval Modal -->
+<div class="modal fade" id="approvalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="approvalForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Approve User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to approve user <strong id="approvalUsername"></strong>?</p>
+                    <div class="mb-3">
+                        <label for="approvalReason" class="form-label">Reason (optional):</label>
+                        <textarea class="form-control" id="approvalReason" name="reason" rows="3" 
+                                  placeholder="Enter reason for approval"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check me-2"></i>
+                        Approve User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Rejection Modal -->
+<div class="modal fade" id="rejectionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="rejectionForm">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reject User</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to reject user <strong id="rejectionUsername"></strong>?</p>
+                    <div class="mb-3">
+                        <label for="rejectionReason" class="form-label">Reason:</label>
+                        <textarea class="form-control" id="rejectionReason" name="reason" rows="3" 
+                                  placeholder="Enter reason for rejection" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-2"></i>
+                        Reject User
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function selectAll() {
+    const checkboxes = document.querySelectorAll('input[name="user_ids"]');
+    checkboxes.forEach(checkbox => checkbox.checked = true);
+}
+
+function selectNone() {
+    const checkboxes = document.querySelectorAll('input[name="user_ids"]');
+    checkboxes.forEach(checkbox => checkbox.checked = false);
+}
+
+function confirmBulkApproval() {
+    const selected = document.querySelectorAll('input[name="user_ids"]:checked');
+    if (selected.length === 0) {
+        alert('Please select at least one user to approve.');
+        return false;
+    }
+    return confirm(`Are you sure you want to approve ${selected.length} user(s)?`);
+}
+
+function confirmReject(username) {
+    const reason = prompt(`Enter reason for rejecting user ${username}:`);
+    if (reason && reason.trim()) {
+        // Find the form that was submitted and update the reason
+        const forms = document.querySelectorAll('form[action*="/reject"]');
+        for (let form of forms) {
+            if (form.action.includes('reject')) {
+                const reasonInput = form.querySelector('input[name="reason"]');
+                if (reasonInput) {
+                    reasonInput.value = reason.trim();
+                    break;
+                }
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
+// Add CSRF token to modal forms on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]');
+    if (csrfToken) {
+        // Add CSRF token to approval form
+        const approvalForm = document.getElementById('approvalForm');
+        if (approvalForm) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrf_token';
+            csrfInput.value = csrfToken.content;
+            approvalForm.appendChild(csrfInput);
+        }
+        
+        // Add CSRF token to rejection form
+        const rejectionForm = document.getElementById('rejectionForm');
+        if (rejectionForm) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = 'csrf_token';
+            csrfInput.value = csrfToken.content;
+            rejectionForm.appendChild(csrfInput);
+        }
+    }
+});
+</script>
+{% endblock %}

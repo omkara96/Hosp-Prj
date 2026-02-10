@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">Add Medical Record</h4>
+                    <small class="text-muted">Patient: {{ patient.user.username }}</small>
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="medicalRecordForm">
+                    {{ form.hidden_tag() }}
+                    
+                    <!-- Diagnosis Section -->
+                    <div class="mb-4">
+                        <div class="mb-3">
+                            {{ form.diagnosis.label(class="form-label") }}
+                            <span class="text-danger">*</span>
+                            {{ form.diagnosis(class="form-control") }}
+                            {% if form.diagnosis.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.diagnosis.errors %}
+                                        <small><i class="fas fa-exclamation-circle"></i> {{ error }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Provide a detailed diagnosis (minimum 10 characters)</small>
+                        </div>
+                    </div>
+                    
+                    <!-- Treatment and Prescription Section -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.treatment.label(class="form-label") }}
+                                {{ form.treatment(class="form-control") }}
+                                {% if form.treatment.errors %}
+                                    <div class="text-danger mt-1">
+                                        {% for error in form.treatment.errors %}
+                                            <small><i class="fas fa-exclamation-circle"></i> {{ error }}</small><br>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.prescription.label(class="form-label") }}
+                                {{ form.prescription(class="form-control") }}
+                                {% if form.prescription.errors %}
+                                    <div class="text-danger mt-1">
+                                        {% for error in form.prescription.errors %}
+                                            <small><i class="fas fa-exclamation-circle"></i> {{ error }}</small><br>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>       
+             
+                    <!-- Additional Notes Section -->
+                    <div class="mb-4">
+                        <div class="mb-3">
+                            {{ form.notes.label(class="form-label") }}
+                            {{ form.notes(class="form-control") }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger mt-1">
+                                    {% for error in form.notes.errors %}
+                                        <small><i class="fas fa-exclamation-circle"></i> {{ error }}</small><br>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Follow-up Section -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Follow-up Information</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    {{ form.follow_up_required(class="form-check-input", id="followUpRequired") }}
+                                    {{ form.follow_up_required.label(class="form-check-label", for="followUpRequired") }}
+                                </div>
+                            </div>
+                            
+                            <div id="followUpDetails" style="display: none;">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            {{ form.follow_up_date.label(class="form-label") }}
+                                            {{ form.follow_up_date(class="form-control") }}
+                                            {% if form.follow_up_date.errors %}
+                                                <div class="text-danger mt-1">
+                                                    {% for error in form.follow_up_date.errors %}
+                                                        <small><i class="fas fa-exclamation-circle"></i> {{ error }}</small><br>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            {{ form.follow_up_notes.label(class="form-label") }}
+                                            {{ form.follow_up_notes(class="form-control") }}
+                                            {% if form.follow_up_notes.errors %}
+                                                <div class="text-danger mt-1">
+                                                    {% for error in form.follow_up_notes.errors %}
+                                                        <small><i class="fas fa-exclamation-circle"></i> {{ error }}</small><br>
+                                                    {% endfor %}
+                                                </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Form Actions -->
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('doctor.patient_detail', patient_id=patient.id) }}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to Patient
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Save Medical Record
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const followUpCheckbox = document.getElementById('followUpRequired');
+    const followUpDetails = document.getElementById('followUpDetails');
+    const followUpDate = document.querySelector('input[name="follow_up_date"]');
+    
+    // Set minimum date to tomorrow for follow-up
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    followUpDate.min = tomorrow.toISOString().split('T')[0];
+    
+    // Toggle follow-up details visibility
+    function toggleFollowUpDetails() {
+        if (followUpCheckbox.checked) {
+            followUpDetails.style.display = 'block';
+        } else {
+            followUpDetails.style.display = 'none';
+        }
+    }
+    
+    followUpCheckbox.addEventListener('change', toggleFollowUpDetails);
+    
+    // Initialize on page load
+    toggleFollowUpDetails();
+});
+</script>
+{% endblock %}

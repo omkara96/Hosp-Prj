@@ -1,0 +1,2 @@
+2026-01-08 23:09:04,477 - security - WARNING - test_logging.py:42 - Test security event
+2026-01-08 23:09:04,478 - security - ERROR - test_logging.py:43 - Test security error

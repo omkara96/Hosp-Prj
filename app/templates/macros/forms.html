@@ -1,0 +1,351 @@
+{# Form Macros for Consistent Rendering #}
+
+{# Render a form field with proper Bootstrap styling and validation #}
+{% macro render_field(field, label_class="", field_class="", help_text="", placeholder="", required_indicator=true, rows=None, id="", data_toggle="", custom_attrs="") %}
+    <div class="mb-3 {% if field.errors %}has-error{% endif %}">
+        {% if field.label %}
+            {{ field.label(class="form-label " + label_class) }}
+            {% if required_indicator and field.flags.required %}
+                <span class="required text-danger">*</span>
+            {% endif %}
+        {% endif %}
+        
+        {% set field_classes = "form-control" %}
+        {% if field.type == "SelectField" %}
+            {% set field_classes = "form-select" %}
+        {% elif field.type == "BooleanField" %}
+            {% set field_classes = "form-check-input" %}
+        {% endif %}
+        
+        {% if field.type == "BooleanField" %}
+            <div class="form-check">
+                {% if id %}
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder, id=id) }}
+                {% else %}
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder) }}
+                {% endif %}
+                {% if field.label %}
+                    {{ field.label(class="form-check-label") }}
+                {% endif %}
+            </div>
+        {% else %}
+            {% if rows and field.type == "TextAreaField" %}
+                {% if id %}
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder, rows=rows, id=id) }}
+                {% else %}
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder, rows=rows) }}
+                {% endif %}
+            {% else %}
+                {% if id %}
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder, id=id) }}
+                {% else %}
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder) }}
+                {% endif %}
+            {% endif %}
+        {% endif %}
+        
+        {% if help_text %}
+            <div class="form-text">{{ help_text }}</div>
+        {% endif %}
+        
+        {% if field.errors %}
+            <div class="invalid-feedback d-block">
+                {% for error in field.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# Render a form field with input group (prefix/suffix) #}
+{% macro render_field_with_addon(field, addon_type="prepend", addon_content="", label_class="", field_class="", help_text="", placeholder="") %}
+    <div class="mb-3 {% if field.errors %}has-error{% endif %}">
+        {% if field.label %}
+            {{ field.label(class="form-label " + label_class) }}
+            {% if field.flags.required %}
+                <span class="required text-danger">*</span>
+            {% endif %}
+        {% endif %}
+        
+        <div class="input-group">
+            {% if addon_type == "prepend" %}
+                <span class="input-group-text">{{ addon_content|safe }}</span>
+            {% endif %}
+            
+            {% set field_classes = "form-control" %}
+            {% if field.type == "SelectField" %}
+                {% set field_classes = "form-select" %}
+            {% endif %}
+            
+            {{ field(class=field_classes + " " + field_class, placeholder=placeholder) }}
+            
+            {% if addon_type == "append" %}
+                <span class="input-group-text">{{ addon_content|safe }}</span>
+            {% endif %}
+        </div>
+        
+        {% if help_text %}
+            <div class="form-text">{{ help_text }}</div>
+        {% endif %}
+        
+        {% if field.errors %}
+            <div class="invalid-feedback d-block">
+                {% for error in field.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# Render a horizontal form field (label and input side by side) #}
+{% macro render_horizontal_field(field, label_cols="col-sm-3", field_cols="col-sm-9", label_class="", field_class="", help_text="", placeholder="") %}
+    <div class="row mb-3 {% if field.errors %}has-error{% endif %}">
+        {% if field.label %}
+            <div class="{{ label_cols }}">
+                {{ field.label(class="col-form-label " + label_class) }}
+                {% if field.flags.required %}
+                    <span class="required text-danger">*</span>
+                {% endif %}
+            </div>
+        {% endif %}
+        
+        <div class="{{ field_cols }}">
+            {% set field_classes = "form-control" %}
+            {% if field.type == "SelectField" %}
+                {% set field_classes = "form-select" %}
+            {% elif field.type == "BooleanField" %}
+                {% set field_classes = "form-check-input" %}
+            {% endif %}
+            
+            {% if field.type == "BooleanField" %}
+                <div class="form-check">
+                    {{ field(class=field_classes + " " + field_class, placeholder=placeholder) }}
+                    {% if field.label %}
+                        {{ field.label(class="form-check-label") }}
+                    {% endif %}
+                </div>
+            {% else %}
+                {{ field(class=field_classes + " " + field_class, placeholder=placeholder) }}
+            {% endif %}
+            
+            {% if help_text %}
+                <div class="form-text">{{ help_text }}</div>
+            {% endif %}
+            
+            {% if field.errors %}
+                <div class="invalid-feedback d-block">
+                    {% for error in field.errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}
+
+{# Render a form section with collapsible content #}
+{% macro render_form_section(title, content, icon="", collapsed=false, section_id="") %}
+    {% set section_id = section_id or (title|lower|replace(' ', '_')) %}
+    <div class="form-section mb-4">
+        <div class="form-section-header">
+            <button class="btn btn-link p-0 text-decoration-none d-flex align-items-center w-100" 
+                    type="button" 
+                    data-bs-toggle="collapse" 
+                    data-bs-target="#{{ section_id }}" 
+                    aria-expanded="{{ 'false' if collapsed else 'true' }}" 
+                    aria-controls="{{ section_id }}">
+                {% if icon %}
+                    <i class="fas fa-{{ icon }} form-section-icon"></i>
+                {% endif %}
+                <h5 class="form-section-title mb-0">{{ title }}</h5>
+                <i class="fas fa-chevron-{{ 'down' if collapsed else 'up' }} ms-auto"></i>
+            </button>
+        </div>
+        <div class="collapse {{ 'show' if not collapsed else '' }}" id="{{ section_id }}">
+            <div class="form-section-content pt-3">
+                {{ content }}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{# Render form buttons with consistent styling #}
+{% macro render_form_buttons(submit_text="Save", cancel_url="", submit_class="btn-primary", cancel_class="btn-secondary", additional_buttons="") %}
+    <div class="form-buttons d-flex justify-content-between align-items-center mt-4">
+        <div class="form-buttons-left">
+            {% if cancel_url %}
+                <a href="{{ cancel_url }}" class="btn {{ cancel_class }}">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </a>
+            {% endif %}
+        </div>
+        
+        <div class="form-buttons-right d-flex gap-2">
+            {{ additional_buttons|safe }}
+            <button type="submit" class="btn {{ submit_class }}">
+                <i class="fas fa-save me-1"></i> {{ submit_text }}
+            </button>
+        </div>
+    </div>
+{% endmacro %}
+
+{# Render a multi-step form progress indicator #}
+{% macro render_form_steps(steps, current_step=1) %}
+    <div class="form-steps-container mb-4">
+        <ol class="form-steps">
+            {% for step in steps %}
+                {% set step_number = loop.index %}
+                {% set is_current = step_number == current_step %}
+                {% set is_completed = step_number < current_step %}
+                
+                <li class="form-step {{ 'active' if is_current else '' }} {{ 'completed' if is_completed else '' }}">
+                    <div class="form-step-number">
+                        {% if is_completed %}
+                            <i class="fas fa-check"></i>
+                        {% else %}
+                            {{ step_number }}
+                        {% endif %}
+                    </div>
+                    <h6 class="form-step-title">{{ step }}</h6>
+                </li>
+            {% endfor %}
+        </ol>
+    </div>
+{% endmacro %}
+
+{# Render a form with validation classes #}
+{% macro render_form(form, action="", method="POST", enctype="", class="needs-validation", novalidate=true, id="") %}
+    <form 
+        {% if action %}action="{{ action }}"{% endif %}
+        method="{{ method }}"
+        {% if enctype %}enctype="{{ enctype }}"{% endif %}
+        class="{{ class }}"
+        {% if novalidate %}novalidate{% endif %}
+        {% if id %}id="{{ id }}"{% endif %}
+    >
+        {{ form.hidden_tag() }}
+        {{ caller() }}
+    </form>
+{% endmacro %}
+
+{# Render a search form #}
+{% macro render_search_form(form, placeholder="Search...", button_text="Search", action="") %}
+    <form class="d-flex mb-3" {% if action %}action="{{ action }}"{% endif %} method="GET">
+        <div class="input-group">
+            {% for field in form if field.type != 'CSRFToken' and field.type != 'SubmitField' %}
+                {{ field(class="form-control", placeholder=placeholder) }}
+            {% endfor %}
+            <button class="btn btn-outline-primary" type="submit">
+                <i class="fas fa-search me-1"></i> {{ button_text }}
+            </button>
+        </div>
+    </form>
+{% endmacro %}
+
+{# Render a filter form with dropdowns #}
+{% macro render_filter_form(form, submit_text="Filter", reset_url="") %}
+    <div class="filter-form mb-3">
+        <form method="GET" class="row g-3 align-items-end">
+            {% for field in form if field.type != 'CSRFToken' and field.type != 'SubmitField' %}
+                <div class="col-md-3">
+                    {% if field.label %}
+                        {{ field.label(class="form-label") }}
+                    {% endif %}
+                    {% if field.type == "SelectField" %}
+                        {{ field(class="form-select") }}
+                    {% else %}
+                        {{ field(class="form-control") }}
+                    {% endif %}
+                </div>
+            {% endfor %}
+            
+            <div class="col-md-3">
+                <div class="btn-group w-100" role="group">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter me-1"></i> {{ submit_text }}
+                    </button>
+                    {% if reset_url %}
+                        <a href="{{ reset_url }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times me-1"></i> Clear
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+{% endmacro %}
+
+{# Render validation summary #}
+{% macro render_validation_summary(form) %}
+    {% set has_errors = form.errors %}
+    {% if has_errors %}
+        <div class="alert alert-danger" role="alert">
+            <h6 class="alert-heading">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Please correct the following errors:
+            </h6>
+            <ul class="mb-0">
+                {% for field_name, errors in form.errors.items() %}
+                    {% for error in errors %}
+                        <li>{{ form[field_name].label.text }}: {{ error }}</li>
+                    {% endfor %}
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{# Render a floating label field #}
+{% macro render_floating_field(field, placeholder="", help_text="") %}
+    <div class="form-floating mb-3">
+        {% set field_classes = "form-control" %}
+        {% if field.type == "SelectField" %}
+            {% set field_classes = "form-select" %}
+        {% endif %}
+        
+        {{ field(class=field_classes, placeholder=placeholder or field.label.text) }}
+        {% if field.label %}
+            {{ field.label() }}
+        {% endif %}
+        
+        {% if help_text %}
+            <div class="form-text">{{ help_text }}</div>
+        {% endif %}
+        
+        {% if field.errors %}
+            <div class="invalid-feedback">
+                {% for error in field.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# Render a field with character counter #}
+{% macro render_field_with_counter(field, max_length, label_class="", field_class="", help_text="", placeholder="") %}
+    <div class="mb-3 {% if field.errors %}has-error{% endif %}">
+        {% if field.label %}
+            {{ field.label(class="form-label " + label_class) }}
+            {% if field.flags.required %}
+                <span class="required text-danger">*</span>
+            {% endif %}
+        {% endif %}
+        
+        {{ field(class="form-control " + field_class, placeholder=placeholder, maxlength=max_length, **{"data-max-length": max_length}) }}
+        
+        {% if help_text %}
+            <div class="form-text">{{ help_text }}</div>
+        {% endif %}
+        
+        {% if field.errors %}
+            <div class="invalid-feedback d-block">
+                {% for error in field.errors %}
+                    <div>{{ error }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endmacro %}

@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment for Patient{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Book Appointment for Patient</h3>
+                    <small class="text-muted">Booking as: {{ current_user.username }} ({{ current_user.role.value.replace('_', ' ').title() }})</small>
+                </div>
+                <div class="card-body">
+                    <!-- Show Patient Details when patient_id is provided - Persistent Card View -->
+                    {% if has_patient_id and selected_patient %}
+                    <div class="card border-primary mb-4 sticky-top" style="background-color: #f0f8ff; z-index: 10; top: 10px;">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-calendar-check"></i> Appointment Details</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6 class="text-primary mb-3"><i class="fas fa-user-circle"></i> Patient Information</h6>
+                                    <div class="patient-info">
+                                        <p class="mb-2"><strong>Name:</strong><br><span class="text-muted">{{ selected_patient.full_name }}</span></p>
+                                        <p class="mb-2"><strong>Patient ID:</strong><br><span class="text-muted">{{ selected_patient.patient_id }}</span></p>
+                                        {% if selected_patient.email %}
+                                        <p class="mb-2"><strong>Email:</strong><br><span class="text-muted">{{ selected_patient.email }}</span></p>
+                                        {% endif %}
+                                        {% if selected_patient.phone %}
+                                        <p class="mb-2"><strong>Phone:</strong><br><span class="text-muted">{{ selected_patient.phone }}</span></p>
+                                        {% endif %}
+                                        {% if selected_patient.gender %}
+                                        <p class="mb-2"><strong>Gender:</strong><br><span class="text-muted">{{ selected_patient.gender.value }}</span></p>
+                                        {% endif %}
+                                        {% if selected_patient.date_of_birth %}
+                                        <p class="mb-0"><strong>DOB:</strong><br><span class="text-muted">{{ selected_patient.date_of_birth.strftime('%Y-%m-%d') }} (Age: {{ selected_patient.age }})</span></p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="text-success mb-3"><i class="fas fa-user-md"></i> Your Information (Doctor)</h6>
+                                    <div class="doctor-info">
+                                        <p class="mb-2"><strong>Doctor Name:</strong><br><span class="text-muted">Dr. {{ current_user.username }}</span></p>
+                                        {% if current_user.doctor_profile %}
+                                        <p class="mb-2"><strong>Specialization:</strong><br><span class="text-muted">{{ current_user.doctor_profile.specialization }}</span></p>
+                                        <p class="mb-0"><strong>Consultation Fee:</strong><br><span class="text-muted">${{ current_user.doctor_profile.consultation_fee }}</span></p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" id="appointmentForm">
+                        {{ form.hidden_tag() }}
+                        
+                        <!-- Case 1: Doctor with patient_id - Hide both dropdowns -->
+                        {% if has_patient_id and is_doctor %}
+                        <input type="hidden" name="doctor_id" value="{{ current_user.id }}">
+                        <input type="hidden" name="patient_id" value="{{ selected_patient.id }}">
+                        
+                        <!-- Case 2: Doctor without patient_id - Show only patient dropdown -->
+                        {% elif is_doctor_only %}
+                        <!-- Pre-filled doctor info for doctor -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="alert alert-info mb-3">
+                                    <i class="fas fa-check-circle"></i> <strong>Booking as:</strong> Dr. {{ current_user.username }}
+                                    {% if current_user.doctor_profile %}
+                                    <br><small>{{ current_user.doctor_profile.specialization }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="doctor_id" value="{{ current_user.id }}">
+                        
+                        <!-- Show only patient dropdown -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.patient_id.label(class="form-label") }}
+                                    {{ form.patient_id(class="form-select") }}
+                                    {% if form.patient_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.patient_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Case 3: Admin/Reception - Show both dropdowns -->
+                        {% else %}
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.patient_id.label(class="form-label") }}
+                                    {{ form.patient_id(class="form-select") }}
+                                    {% if form.patient_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.patient_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.doctor_id.label(class="form-label") }}
+                                    {{ form.doctor_id(class="form-select", id="doctorSelect") }}
+                                    {% if form.doctor_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.doctor_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.appointment_date.label(class="form-label") }}
+                                    {{ form.appointment_date(class="form-control", id="appointmentDate") }}
+                                    {% if form.appointment_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.appointment_time.label(class="form-label") }}
+                                    {{ form.appointment_time(class="form-control", id="appointmentTime") }}
+                                    {% if form.appointment_time.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_time.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    {{ form.duration.label(class="form-label") }}
+                                    {{ form.duration(class="form-select") }}
+                                    {% if form.duration.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.duration.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            {{ form.notes.label(class="form-label") }}
+                            {{ form.notes(class="form-control", rows="3", placeholder="Optional notes about the appointment") }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.notes.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> This appointment will be attributed to you as the booking agent. 
+                            The patient will be notified of the appointment.
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% if has_patient_id %}{{ url_for('doctor.patients') }}{% else %}{{ url_for('appointment.view_appointments') }}{% endif %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">Book Appointment</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const doctorSelect = document.getElementById('doctorSelect');
+    const appointmentDate = document.getElementById('appointmentDate');
+    const appointmentTime = document.getElementById('appointmentTime');
+    
+    // Set minimum date to today
+    const today = new Date().toISOString().split('T')[0];
+    appointmentDate.min = today;
+    
+    function updateAvailableSlots() {
+        const doctorId = doctorSelect ? doctorSelect.value : '{{ current_user.id }}';
+        const date = appointmentDate.value;
+        
+        if (doctorId && doctorId !== '0' && date) {
+            fetch(`/appointment/api/doctor-availability/${doctorId}/${date}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Clear current time options
+                        appointmentTime.innerHTML = '<option value="">Select Time</option>';
+                        
+                        // Add available slots
+                        data.available_slots.forEach(slot => {
+                            const option = document.createElement('option');
+                            option.value = slot;
+                            option.textContent = slot;
+                            appointmentTime.appendChild(option);
+                        });
+                        
+                        if (data.available_slots.length === 0) {
+                            const option = document.createElement('option');
+                            option.value = '';
+                            option.textContent = 'No available slots';
+                            option.disabled = true;
+                            appointmentTime.appendChild(option);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching availability:', error);
+                });
+        }
+    }
+    
+    if (doctorSelect) {
+        doctorSelect.addEventListener('change', updateAvailableSlots);
+    }
+    appointmentDate.addEventListener('change', updateAvailableSlots);
+});
+</script>
+
+<style>
+/* Sticky appointment details card styling */
+@media (min-width: 768px) {
+    .sticky-top {
+        position: sticky !important;
+        top: 10px !important;
+    }
+}
+
+.card.border-primary {
+    box-shadow: 0 2px 8px rgba(0, 0, 255, 0.1);
+    transition: box-shadow 0.3s ease;
+}
+
+.card.border-primary:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 255, 0.15);
+}
+
+.card-header.bg-primary {
+    border-bottom: 2px solid #004085;
+}
+
+.patient-info,
+.doctor-info {
+    background-color: #f8f9fa;
+    padding: 12px;
+    border-radius: 4px;
+    border-left: 3px solid #0c63e4;
+}
+
+.doctor-info {
+    border-left-color: #28a745;
+}
+
+.patient-info p,
+.doctor-info p {
+    font-size: 0.95rem;
+    margin-bottom: 0.75rem;
+}
+
+.patient-info strong,
+.doctor-info strong {
+    color: #495057;
+    font-weight: 600;
+}
+
+/* Ensure form doesn't get hidden by sticky card */
+.card-body > .row:first-of-type {
+    margin-top: 10px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 767.98px) {
+    .sticky-top {
+        position: relative !important;
+    }
+}
+</style>
+{% endblock %}

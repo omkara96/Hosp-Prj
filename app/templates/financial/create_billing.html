@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Create Billing Record</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.patient_id.label(class="form-label") }}
+                                    {{ form.patient_id(class="form-select") }}
+                                    {% if form.patient_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.patient_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.appointment_id.label(class="form-label") }}
+                                    {{ form.appointment_id(class="form-select") }}
+                                    <small class="form-text text-muted">Optional - link to specific appointment</small>
+                                    {% if form.appointment_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.appointment_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.total_amount.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.total_amount(class="form-control", step="0.01") }}
+                                    </div>
+                                    {% if form.total_amount.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.total_amount.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.due_date.label(class="form-label") }}
+                                    {{ form.due_date(class="form-control") }}
+                                    <small class="form-text text-muted">Leave blank for 30 days from today</small>
+                                    {% if form.due_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.due_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.description.label(class="form-label") }}
+                            {{ form.description(class="form-control", rows="3") }}
+                            {% if form.description.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.description.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('financial.billing_list') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Billing List
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-calculate fee when appointment is selected
+document.getElementById('appointment_id').addEventListener('change', function() {
+    const appointmentId = this.value;
+    if (appointmentId) {
+        // In a real implementation, you would fetch the appointment fee via AJAX
+        // For now, we'll just show a placeholder
+        console.log('Selected appointment:', appointmentId);
+    }
+});
+</script>
+{% endblock %}

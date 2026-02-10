@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>Salary History</h2>
+                <p class="lead">View your salary payment records</p>
+            </div>
+            <a href="{{ url_for('main.profile') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Profile
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Salary Records ({{ salary_records.total }} total)</h5>
+            </div>
+            <div class="card-body">
+                {% if salary_records.items %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Pay Period</th>
+                                    <th>Base Salary</th>
+                                    <th>Bonus</th>
+                                    <th>Deductions</th>
+                                    <th>Net Salary</th>
+                                    <th>Payment Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for salary in salary_records.items %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ salary.pay_period }}</strong>
+                                    </td>
+                                    <td>₹{{ "%.2f"|format(salary.base_salary) }}</td>
+                                    <td>
+                                        {% if salary.bonus > 0 %}
+                                            <span class="text-success">+₹{{ "%.2f"|format(salary.bonus) }}</span>
+                                        {% else %}
+                                            <span class="text-muted">₹0.00</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if salary.deductions > 0 %}
+                                            <span class="text-danger">-₹{{ "%.2f"|format(salary.deductions) }}</span>
+                                        {% else %}
+                                            <span class="text-muted">₹0.00</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong class="text-primary">₹{{ "%.2f"|format(salary.net_salary) }}</strong>
+                                    </td>
+                                    <td>
+                                        {% if salary.payment_date %}
+                                            {{ salary.payment_date.strftime('%B %d, %Y') }}
+                                        {% else %}
+                                            <span class="text-muted">Not paid</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if salary.status.value == 'PAID' %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Summary Statistics -->
+                    <div class="row mt-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <h5>Total Paid</h5>
+                                    <h3>₹{{ "%.2f"|format(salary_records.items|selectattr('status.value', 'equalto', 'PAID')|map(attribute='net_salary')|sum) }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-warning text-white">
+                                <div class="card-body text-center">
+                                    <h5>Pending</h5>
+                                    <h3>₹{{ "%.2f"|format(salary_records.items|selectattr('status.value', 'equalto', 'PENDING')|map(attribute='net_salary')|sum) }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <h5>Total Bonus</h5>
+                                    <h3>₹{{ "%.2f"|format(salary_records.items|map(attribute='bonus')|sum) }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="card bg-danger text-white">
+                                <div class="card-body text-center">
+                                    <h5>Total Deductions</h5>
+                                    <h3>₹{{ "%.2f"|format(salary_records.items|map(attribute='deductions')|sum) }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if salary_records.pages > 1 %}
+                    <nav aria-label="Salary history pagination" class="mt-4">
+                        <ul class="pagination justify-content-center">
+                            {% if salary_records.has_prev %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.salary_history', page=salary_records.prev_num) }}">Previous</a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for page_num in salary_records.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != salary_records.page %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="{{ url_for('main.salary_history', page=page_num) }}">{{ page_num }}</a>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ page_num }}</span>
+                                        </li>
+                                    {% endif %}
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">...</span>
+                                    </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if salary_records.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('main.salary_history', page=salary_records.next_num) }}">Next</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-money-bill-wave fa-3x text-muted mb-3"></i>
+                        <h5>No salary records found</h5>
+                        <p class="text-muted">Your salary records will appear here once they are processed by the administration.</p>
+                        <a href="{{ url_for('main.profile') }}" class="btn btn-primary">Back to Profile</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

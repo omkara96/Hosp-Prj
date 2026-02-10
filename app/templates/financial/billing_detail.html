@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Billing Details #{{ billing.id }}</h2>
+                <div>
+                    {% if billing.outstanding_balance > 0 %}
+                    <a href="{{ url_for('financial.process_billing_payment', id=billing.id) }}" class="btn btn-success">
+                        <i class="fas fa-credit-card"></i> Process Payment
+                    </a>
+                    {% endif %}
+                    <a href="{{ url_for('financial.billing_list') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to List
+                    </a>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Billing Information -->
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Billing Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Patient:</strong> {{ billing.patient.user.username }}</p>
+                                    <p><strong>Patient Email:</strong> {{ billing.patient.user.email }}</p>
+                                    {% if billing.patient.phone %}
+                                    <p><strong>Phone:</strong> {{ billing.patient.phone }}</p>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Billing Date:</strong> {{ billing.billing_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                                    {% if billing.due_date %}
+                                    <p><strong>Due Date:</strong> 
+                                        {{ billing.due_date.strftime('%Y-%m-%d') }}
+                                        {% if billing.due_date.date() < moment().date() and billing.outstanding_balance > 0 %}
+                                            <span class="badge bg-danger">Overdue</span>
+                                        {% endif %}
+                                    </p>
+                                    {% endif %}
+                                    <p><strong>Status:</strong> 
+                                        <span class="badge 
+                                            {% if billing.payment_status.value == 'PAID' %}bg-success
+                                            {% elif billing.payment_status.value == 'PARTIAL' %}bg-warning
+                                            {% elif billing.payment_status.value == 'OVERDUE' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ billing.payment_status.value }}
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            {% if billing.appointment %}
+                            <hr>
+                            <h6>Related Appointment</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Appointment #:</strong> {{ billing.appointment.id }}</p>
+                                    <p><strong>Doctor:</strong> {{ billing.appointment.doctor.user.username }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Date:</strong> {{ billing.appointment.appointment_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                                    <p><strong>Status:</strong> {{ billing.appointment.status.value }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            <!-- Itemized Charges -->
+                            {% if itemized_details %}
+                            <hr>
+                            <h6>Itemized Charges</h6>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Description</th>
+                                            <th class="text-end">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if itemized_details.consultation_fee > 0 %}
+                                        <tr>
+                                            <td>Consultation Fee</td>
+                                            <td class="text-end">₹{{ "%.2f"|format(itemized_details.consultation_fee) }}</td>
+                                        </tr>
+                                        {% endif %}
+                                        {% for item in itemized_details.additional_items %}
+                                        <tr>
+                                            <td>{{ item.description }}</td>
+                                            <td class="text-end">₹{{ "%.2f"|format(item.amount) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                        <tr class="table-active">
+                                            <td><strong>Total</strong></td>
+                                            <td class="text-end"><strong>₹{{ "%.2f"|format(itemized_details.total_amount) }}</strong></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Payment History -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Payment History</h5>
+                        </div>
+                        <div class="card-body">
+                            {% if payment_history %}
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Amount</th>
+                                            <th>Method</th>
+                                            <th>Processed By</th>
+                                            <th>Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for payment in payment_history %}
+                                        <tr>
+                                            <td>{{ payment.transaction_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>₹{{ "%.2f"|format(payment.amount) }}</td>
+                                            <td>{{ payment.category.replace('Patient Payment - ', '') }}</td>
+                                            <td>{{ payment.processed_by_user.username }}</td>
+                                            <td>{{ payment.description.replace('Payment for billing #' + billing.id|string + ' - ', '') if ' - ' in payment.description else '' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted">No payments recorded yet.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Audit Trail -->
+                    {% if audit_trail %}
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Audit Trail</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Action</th>
+                                            <th>User</th>
+                                            <th>Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for entry in audit_trail %}
+                                        <tr>
+                                            <td>{{ entry.transaction_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                            <td>
+                                                {% if 'CREATE' in entry.description %}
+                                                    <span class="badge bg-success">CREATE</span>
+                                                {% elif 'UPDATE' in entry.description %}
+                                                    <span class="badge bg-info">UPDATE</span>
+                                                {% elif 'PAYMENT' in entry.description %}
+                                                    <span class="badge bg-primary">PAYMENT</span>
+                                                {% elif 'CANCEL' in entry.description %}
+                                                    <span class="badge bg-danger">CANCEL</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">OTHER</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ entry.processed_by_user.username }}</td>
+                                            <td>
+                                                <small>{{ entry.description.replace('Billing ' + entry.description.split(' ')[1] + ' - Record #' + billing.id|string, '').strip() }}</small>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Payment Summary -->
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Payment Summary</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Total Amount:</span>
+                                    <strong>₹{{ "%.2f"|format(billing.total_amount) }}</strong>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Paid Amount:</span>
+                                    <span class="text-success">₹{{ "%.2f"|format(billing.paid_amount) }}</span>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <span>Outstanding Balance:</span>
+                                    <strong class="{{ 'text-danger' if billing.outstanding_balance > 0 else 'text-success' }}">
+                                        ₹{{ "%.2f"|format(billing.outstanding_balance) }}
+                                    </strong>
+                                </div>
+                            </div>
+
+                            {% if billing.outstanding_balance > 0 %}
+                            <div class="d-grid">
+                                <a href="{{ url_for('financial.process_billing_payment', id=billing.id) }}" class="btn btn-success">
+                                    <i class="fas fa-credit-card"></i> Make Payment
+                                </a>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-success text-center">
+                                <i class="fas fa-check-circle"></i> Fully Paid
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

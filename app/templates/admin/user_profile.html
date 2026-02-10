@@ -1,0 +1,383 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>User Profile: {{ user.username }}</h2>
+                <p class="lead">Detailed user information and profile data</p>
+            </div>
+            <div>
+                <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-primary me-2">
+                    <i class="fas fa-edit"></i> Edit User
+                </a>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Users
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Basic User Information -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-user"></i> Basic Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Username:</dt>
+                    <dd class="col-sm-8">{{ user.username }}</dd>
+                    
+                    <dt class="col-sm-4">Email:</dt>
+                    <dd class="col-sm-8">{{ user.email }}</dd>
+                    
+                    <dt class="col-sm-4">Role:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.role.value == 'ADMIN' %}
+                            <span class="badge bg-danger">Administrator</span>
+                        {% elif user.role.value == 'DOCTOR' %}
+                            <span class="badge bg-primary">Doctor</span>
+                        {% elif user.role.value == 'PATIENT' %}
+                            <span class="badge bg-success">Patient</span>
+                        {% elif user.role.value == 'RECEPTION_MANAGER' %}
+                            <span class="badge bg-info">Reception Manager</span>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Status:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Approval Status:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.approval_status.value == 'APPROVED' %}
+                            <span class="badge bg-success approval-status-badge status-approved fs-6">
+                                <i class="fas fa-check-circle"></i> Approved
+                            </span>
+                        {% elif user.approval_status.value == 'PENDING' %}
+                            <span class="badge bg-warning approval-status-badge status-pending fs-6">
+                                <i class="fas fa-clock"></i> Pending Approval
+                            </span>
+                        {% elif user.approval_status.value == 'REJECTED' %}
+                            <span class="badge bg-danger approval-status-badge status-rejected fs-6">
+                                <i class="fas fa-times-circle"></i> Rejected
+                            </span>
+                        {% endif %}
+                        {% if user.approved_by and user.approved_at %}
+                            <div class="approval-details">
+                                <div class="approval-meta">
+                                    <div class="meta-item">
+                                        <i class="fas fa-user"></i>
+                                        <span>Approved by <strong>{{ user.approver.username }}</strong></span>
+                                        <span class="badge bg-light text-dark creator-role">{{ user.approver.role.value.replace('_', ' ').title() }}</span>
+                                    </div>
+                                    <div class="meta-item">
+                                        <i class="fas fa-calendar"></i>
+                                        <span>on <strong>{{ user.approved_at.strftime('%B %d, %Y at %I:%M %p') }}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Created By:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.creator %}
+                            <div class="creator-info">
+                                <i class="fas fa-user-plus"></i>
+                                <span class="creator-name">{{ user.creator.username }}</span>
+                                <span class="creator-role">{{ user.creator.role.value.replace('_', ' ').title() }}</span>
+                            </div>
+                        {% else %}
+                            <div class="self-registered">
+                                <i class="fas fa-user-plus"></i>
+                                <span>Self-registered</span>
+                            </div>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Created:</dt>
+                    <dd class="col-sm-8">{{ user.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</dd>
+                    
+                    <dt class="col-sm-4">Last Updated:</dt>
+                    <dd class="col-sm-8">{{ user.updated_at.strftime('%Y-%m-%d %H:%M:%S') }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Role-Specific Profile Information -->
+    <div class="col-md-6">
+        {% if user.role.value == 'DOCTOR' and user.doctor_profile %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-user-md"></i> Doctor Profile</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Specialization:</dt>
+                    <dd class="col-sm-7">{{ user.doctor_profile.specialization or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">License Number:</dt>
+                    <dd class="col-sm-7">{{ user.doctor_profile.license_number or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Phone:</dt>
+                    <dd class="col-sm-7">{{ user.doctor_profile.phone or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Consultation Fee:</dt>
+                    <dd class="col-sm-7">₹{{ "%.2f"|format(user.doctor_profile.consultation_fee or 0) }}</dd>
+                    
+                    <dt class="col-sm-5">Available Hours:</dt>
+                    <dd class="col-sm-7">
+                        {% if user.doctor_profile.available_hours %}
+                            {{ user.doctor_profile.available_hours|tojson }}
+                        {% else %}
+                            Not specified
+                        {% endif %}
+                    </dd>
+                </dl>
+            </div>
+        </div>
+        
+        {% elif user.role.value == 'PATIENT' and user.patient_profile %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-procedures"></i> Patient Profile</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Date of Birth:</dt>
+                    <dd class="col-sm-7">
+                        {% if user.patient_profile.date_of_birth %}
+                            {{ user.patient_profile.date_of_birth.strftime('%Y-%m-%d') }}
+                        {% else %}
+                            Not specified
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-5">Gender:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.gender or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Phone:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.phone or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Address:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.address or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Emergency Contact:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.emergency_contact or 'Not specified' }}</dd>
+                </dl>
+                
+                {% if user.patient_profile.medical_history %}
+                <div class="mt-3">
+                    <h6>Medical History:</h6>
+                    <div class="border p-2 bg-light">
+                        {{ user.patient_profile.medical_history }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Profile Information</h5>
+            </div>
+            <div class="card-body">
+                {% if user.role.value == 'ADMIN' %}
+                    <p>Administrator accounts have full system access and do not require additional profile information.</p>
+                {% elif user.role.value == 'RECEPTION_MANAGER' %}
+                    <p>Reception Manager accounts handle front-desk operations and patient services.</p>
+                {% else %}
+                    <p>No additional profile information available for this user role.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Activity Summary -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-bar"></i> Activity Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-3">
+                        <div class="border-end">
+                            <h4 class="text-primary">0</h4>
+                            <p class="text-muted mb-0">Total Appointments</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border-end">
+                            <h4 class="text-success">0</h4>
+                            <p class="text-muted mb-0">Completed</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="border-end">
+                            <h4 class="text-warning">0</h4>
+                            <p class="text-muted mb-0">Pending</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <h4 class="text-danger">0</h4>
+                        <p class="text-muted mb-0">Cancelled</p>
+                    </div>
+                </div>
+                <div class="text-center mt-3">
+                    <small class="text-muted">Activity statistics will be available once appointment management is implemented.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approval History Summary -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Recent Approval History</h5>
+                <a href="{{ url_for('admin.user_approval_history', user_id=user.id) }}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-eye"></i> View Full History
+                </a>
+            </div>
+            <div class="card-body">
+                {% set recent_history = user.get_approval_history()[:5] %}
+                {% if recent_history %}
+                <div class="table-responsive">
+                    <table class="table table-sm approval-history-table">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-calendar"></i> Date & Time</th>
+                                <th><i class="fas fa-cog"></i> Action</th>
+                                <th><i class="fas fa-exchange-alt"></i> Status Change</th>
+                                <th><i class="fas fa-user"></i> Performed By</th>
+                                <th><i class="fas fa-comment"></i> Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in recent_history %}
+                            <tr>
+                                <td>
+                                    <small>{{ log.created_at.strftime('%b %d, %Y') }}<br>
+                                    {{ log.created_at.strftime('%I:%M %p') }}</small>
+                                </td>
+                                <td>
+                                    {% if log.action.value == 'CREATED' %}
+                                        <span class="action-badge action-created">
+                                            <i class="fas fa-plus"></i> Created
+                                        </span>
+                                    {% elif log.action.value == 'APPROVED' %}
+                                        <span class="action-badge action-approved">
+                                            <i class="fas fa-check"></i> Approved
+                                        </span>
+                                    {% elif log.action.value == 'REJECTED' %}
+                                        <span class="action-badge action-rejected">
+                                            <i class="fas fa-times"></i> Rejected
+                                        </span>
+                                    {% elif log.action.value == 'DISABLED' %}
+                                        <span class="action-badge action-disabled">
+                                            <i class="fas fa-ban"></i> Disabled
+                                        </span>
+                                    {% elif log.action.value == 'ENABLED' %}
+                                        <span class="action-badge action-enabled">
+                                            <i class="fas fa-check-circle"></i> Enabled
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.previous_status and log.new_status %}
+                                        <div class="status-transition">
+                                            <span class="badge bg-light text-dark">{{ log.previous_status }}</span>
+                                            <i class="fas fa-arrow-right"></i>
+                                            <span class="badge bg-light text-dark">{{ log.new_status }}</span>
+                                        </div>
+                                    {% elif log.new_status %}
+                                        <div class="status-transition">
+                                            <i class="fas fa-arrow-right"></i>
+                                            <span class="badge bg-light text-dark">{{ log.new_status }}</span>
+                                        </div>
+                                    {% else %}
+                                        <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.performer %}
+                                        <div class="creator-info">
+                                            <i class="fas fa-user"></i>
+                                            <span class="creator-name">{{ log.performer.username }}</span>
+                                            <span class="creator-role">{{ log.performer.role.value.replace('_', ' ').title() }}</span>
+                                        </div>
+                                    {% else %}
+                                        <div class="self-registered">
+                                            <i class="fas fa-robot"></i>
+                                            <span>System</span>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.reason %}
+                                        <small class="text-muted">{{ log.reason }}</small>
+                                    {% else %}
+                                        <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="approval-history-empty">
+                    <i class="fas fa-info-circle"></i>
+                    <p>No approval history available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Edit User
+            </a>
+            
+            {% if user.is_active %}
+                <form method="POST" action="{{ url_for('admin.delete_user', user_id=user.id) }}" 
+                      style="display: inline;" onsubmit="return confirm('Are you sure you want to deactivate this user?')">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-user-slash"></i> Deactivate User
+                    </button>
+                </form>
+            {% else %}
+                <form method="POST" action="{{ url_for('admin.activate_user', user_id=user.id) }}" 
+                      style="display: inline;">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-user-check"></i> Activate User
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

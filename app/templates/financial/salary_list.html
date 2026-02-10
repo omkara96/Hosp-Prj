@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Salary Management</h2>
+                <a href="{{ url_for('financial.create_salary') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Process Salary Payment
+                </a>
+            </div>
+
+            <!-- Filter Options -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="pay_period" class="form-label">Pay Period</label>
+                            <input type="text" name="pay_period" id="pay_period" class="form-control" 
+                                   value="{{ pay_period }}" placeholder="e.g., 2024-01, Q1-2024">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-outline-primary d-block">Filter</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Salary Records Table -->
+            <div class="card">
+                <div class="card-body">
+                    {% if salaries.items %}
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Pay Period</th>
+                                    <th>Base Salary</th>
+                                    <th>Bonus</th>
+                                    <th>Deductions</th>
+                                    <th>Net Salary</th>
+                                    <th>Payment Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for salary in salaries.items %}
+                                <tr>
+                                    <td>
+                                        <div>
+                                            <strong>{{ salary.employee.username }}</strong>
+                                            <br><small class="text-muted">{{ salary.employee.role.value }}</small>
+                                        </div>
+                                    </td>
+                                    <td>{{ salary.pay_period }}</td>
+                                    <td>₹{{ "%.2f"|format(salary.base_salary) }}</td>
+                                    <td class="text-success">₹{{ "%.2f"|format(salary.bonus) }}</td>
+                                    <td class="text-danger">₹{{ "%.2f"|format(salary.deductions) }}</td>
+                                    <td><strong>₹{{ "%.2f"|format(salary.net_salary) }}</strong></td>
+                                    <td>
+                                        {% if salary.payment_date %}
+                                            {{ salary.payment_date.strftime('%Y-%m-%d') }}
+                                        {% else %}
+                                            <span class="text-muted">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge {{ 'bg-success' if salary.status.value == 'PAID' else 'bg-warning' }}">
+                                            {{ salary.status.value }}
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    {% if salaries.pages > 1 %}
+                    <nav aria-label="Salary pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if salaries.has_prev %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('financial.salary_list', page=salaries.prev_num, pay_period=pay_period) }}">Previous</a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for page_num in salaries.iter_pages() %}
+                                {% if page_num %}
+                                    {% if page_num != salaries.page %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="{{ url_for('financial.salary_list', page=page_num, pay_period=pay_period) }}">{{ page_num }}</a>
+                                    </li>
+                                    {% else %}
+                                    <li class="page-item active">
+                                        <span class="page-link">{{ page_num }}</span>
+                                    </li>
+                                    {% endif %}
+                                {% else %}
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if salaries.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('financial.salary_list', page=salaries.next_num, pay_period=pay_period) }}">Next</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                    {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-money-check-alt fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No salary records found</h5>
+                        <p class="text-muted">Process your first salary payment to get started.</p>
+                        <a href="{{ url_for('financial.create_salary') }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Process Salary Payment
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

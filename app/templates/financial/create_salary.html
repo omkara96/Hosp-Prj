@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Process Salary Payment</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.employee_id.label(class="form-label") }}
+                                    {{ form.employee_id(class="form-select") }}
+                                    {% if form.employee_id.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.employee_id.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.pay_period.label(class="form-label") }}
+                                    {{ form.pay_period(class="form-control") }}
+                                    <small class="form-text text-muted">e.g., 2024-01 for January 2024, Q1-2024 for Q1</small>
+                                    {% if form.pay_period.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.pay_period.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.base_salary.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.base_salary(class="form-control", step="0.01") }}
+                                    </div>
+                                    {% if form.base_salary.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.base_salary.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.bonus.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.bonus(class="form-control", step="0.01") }}
+                                    </div>
+                                    <small class="form-text text-muted">Optional bonus amount</small>
+                                    {% if form.bonus.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.bonus.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.deductions.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.deductions(class="form-control", step="0.01") }}
+                                    </div>
+                                    <small class="form-text text-muted">Tax, insurance, etc.</small>
+                                    {% if form.deductions.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.deductions.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.payment_date.label(class="form-label") }}
+                                    {{ form.payment_date(class="form-control") }}
+                                    <small class="form-text text-muted">Leave blank for today's date</small>
+                                    {% if form.payment_date.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.payment_date.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Net Salary Calculation Display -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h6>Salary Calculation</h6>
+                                <div class="row">
+                                    <div class="col-6">Base Salary:</div>
+                                    <div class="col-6 text-end" id="display-base">₹0.00</div>
+                                </div>
+                                <div class="row text-success">
+                                    <div class="col-6">+ Bonus:</div>
+                                    <div class="col-6 text-end" id="display-bonus">₹0.00</div>
+                                </div>
+                                <div class="row text-danger">
+                                    <div class="col-6">- Deductions:</div>
+                                    <div class="col-6 text-end" id="display-deductions">₹0.00</div>
+                                </div>
+                                <hr>
+                                <div class="row fw-bold">
+                                    <div class="col-6">Net Salary:</div>
+                                    <div class="col-6 text-end" id="display-net">₹0.00</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('financial.salary_list') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Salary List
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function calculateNetSalary() {
+    const base = parseFloat(document.getElementById('base_salary').value) || 0;
+    const bonus = parseFloat(document.getElementById('bonus').value) || 0;
+    const deductions = parseFloat(document.getElementById('deductions').value) || 0;
+    const net = base + bonus - deductions;
+    
+    document.getElementById('display-base').textContent = '₹' + base.toFixed(2);
+    document.getElementById('display-bonus').textContent = '₹' + bonus.toFixed(2);
+    document.getElementById('display-deductions').textContent = '₹' + deductions.toFixed(2);
+    document.getElementById('display-net').textContent = '₹' + net.toFixed(2);
+    
+    // Change color based on net salary
+    const netElement = document.getElementById('display-net');
+    if (net < 0) {
+        netElement.className = 'col-6 text-end text-danger fw-bold';
+    } else {
+        netElement.className = 'col-6 text-end fw-bold';
+    }
+}
+
+// Add event listeners
+document.getElementById('base_salary').addEventListener('input', calculateNetSalary);
+document.getElementById('bonus').addEventListener('input', calculateNetSalary);
+document.getElementById('deductions').addEventListener('input', calculateNetSalary);
+
+// Set default pay period to current month
+document.addEventListener('DOMContentLoaded', function() {
+    const payPeriodField = document.getElementById('pay_period');
+    if (!payPeriodField.value) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        payPeriodField.value = `${year}-${month}`;
+    }
+    
+    // Initial calculation
+    calculateNetSalary();
+});
+</script>
+{% endblock %}

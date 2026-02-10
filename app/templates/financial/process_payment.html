@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Process Payment - Billing #{{ billing.id }}</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Billing Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6>Patient Information</h6>
+                            <p><strong>Name:</strong> {{ billing.patient.user.username }}</p>
+                            <p><strong>Email:</strong> {{ billing.patient.user.email }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Payment Summary</h6>
+                            <p><strong>Total Amount:</strong> ₹{{ "%.2f"|format(billing.total_amount) }}</p>
+                            <p><strong>Paid Amount:</strong> ₹{{ "%.2f"|format(billing.paid_amount) }}</p>
+                            <p><strong>Outstanding Balance:</strong> 
+                                <span class="text-danger fw-bold">₹{{ "%.2f"|format(billing.outstanding_balance) }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <!-- Payment Form -->
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.payment_amount.label(class="form-label") }}
+                                    <div class="input-group">
+                                        <span class="input-group-text">₹</span>
+                                        {{ form.payment_amount(class="form-control", step="0.01", max=billing.outstanding_balance) }}
+                                    </div>
+                                    <small class="form-text text-muted">
+                                        Maximum: ₹{{ "%.2f"|format(billing.outstanding_balance) }}
+                                    </small>
+                                    {% if form.payment_amount.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.payment_amount.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    {{ form.payment_method.label(class="form-label") }}
+                                    {{ form.payment_method(class="form-select") }}
+                                    {% if form.payment_method.errors %}
+                                        <div class="text-danger">
+                                            {% for error in form.payment_method.errors %}
+                                                <small>{{ error }}</small>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.notes.label(class="form-label") }}
+                            {{ form.notes(class="form-control", rows="3", placeholder="Optional payment notes...") }}
+                            {% if form.notes.errors %}
+                                <div class="text-danger">
+                                    {% for error in form.notes.errors %}
+                                        <small>{{ error }}</small>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('financial.billing_detail', id=billing.id) }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Billing Details
+                            </a>
+                            {{ form.submit(class="btn btn-success") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Quick Payment Buttons -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6>Quick Payment Options</h6>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-primary" onclick="setPaymentAmount({{ billing.outstanding_balance }})">
+                            Pay Full Amount (₹{{ "%.2f"|format(billing.outstanding_balance) }})
+                        </button>
+                        {% if billing.outstanding_balance > 50 %}
+                        <button type="button" class="btn btn-outline-secondary" onclick="setPaymentAmount({{ billing.outstanding_balance / 2 }})">
+                            Pay Half (₹{{ "%.2f"|format(billing.outstanding_balance / 2) }})
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setPaymentAmount(amount) {
+    document.getElementById('payment_amount').value = amount.toFixed(2);
+}
+
+// Validate payment amount doesn't exceed outstanding balance
+document.getElementById('payment_amount').addEventListener('input', function() {
+    const maxAmount = {{ billing.outstanding_balance }};
+    const currentAmount = parseFloat(this.value);
+    
+    if (currentAmount > maxAmount) {
+        this.setCustomValidity('Payment amount cannot exceed outstanding balance');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+</script>
+{% endblock %}

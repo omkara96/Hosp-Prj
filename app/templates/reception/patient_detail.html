@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>Patient: {{ patient.full_name }}</h2>
+            <div>
+                <a href="{{ url_for('reception.edit_patient', patient_id=patient.id) }}" class="btn btn-outline-primary me-2">
+                    <i class="fas fa-edit"></i> Edit Patient
+                </a>
+                <a href="{{ url_for('reception.patients') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to Patients
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Patient Information -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Patient Information</h5>
+                <p class="mb-0 text-muted">Patient ID: <strong class="text-primary">{{ patient.patient_id }}</strong></p>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Name:</strong> {{ patient.full_name }}</p>
+                        <p><strong>Email:</strong> {{ patient.email or 'N/A' }}</p>
+                        <p><strong>Phone:</strong> {{ patient.phone or 'N/A' }}</p>
+                        <p><strong>Gender:</strong> {{ patient.gender.value.title() if patient.gender else 'N/A' }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Date of Birth:</strong> 
+                            {% if patient.date_of_birth %}
+                                {{ patient.date_of_birth.strftime('%Y-%m-%d') }}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </p>
+                        <p><strong>Age:</strong> 
+                            {% if patient.age %}
+                                {{ patient.age }} years
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </p>
+                        <p><strong>Emergency Contact:</strong> {{ patient.emergency_contact or 'N/A' }}</p>
+                        <p><strong>Emergency Phone:</strong> {{ patient.emergency_phone or 'N/A' }}</p>
+                    </div>
+                </div>
+                
+                {% if patient.address %}
+                <div class="row">
+                    <div class="col-12">
+                        <p><strong>Address:</strong><br>{{ patient.address }}</p>
+                    </div>
+                </div>
+                {% endif %}
+                
+                {% if patient.medical_history %}
+                <div class="row">
+                    <div class="col-12">
+                        <p><strong>Medical History:</strong><br>{{ patient.medical_history }}</p>
+                    </div>
+                </div>
+                {% endif %}
+                
+                <div class="row">
+                    <div class="col-12">
+                        <p><strong>Created:</strong> {{ patient.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>Last Updated:</strong> {{ patient.updated_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Financial Summary -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Financial Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <h3 class="text-danger">${{ "%.2f"|format(outstanding_balance) }}</h3>
+                    <p class="text-muted">Outstanding Balance</p>
+                </div>
+                
+                {% if outstanding_balance > 0 %}
+                <div class="d-grid">
+                    <a href="{{ url_for('reception.billing') }}?patient_id={{ patient.id }}" 
+                       class="btn btn-success">
+                        <i class="fas fa-credit-card"></i> Process Payment
+                    </a>
+                </div>
+                {% endif %}
+                
+                <hr>
+                
+                <div class="d-grid">
+                    <a href="{{ url_for('reception.book_appointment') }}?patient_id={{ patient.id }}" 
+                       class="btn btn-primary">
+                        <i class="fas fa-calendar-plus"></i> Book Appointment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Appointments -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Recent Appointments</h5>
+            </div>
+            <div class="card-body">
+                {% if appointments %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Doctor</th>
+                                    <th>Status</th>
+                                    <th>Fee</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appointment in appointments %}
+                                <tr>
+                                    <td>
+                                        {{ appointment.appointment_date.strftime('%Y-%m-%d %H:%M') }}
+                                    </td>
+                                    <td>
+                                        Dr. {{ appointment.doctor.user.username }}<br>
+                                        <small class="text-muted">{{ appointment.doctor.specialization }}</small>
+                                    </td>
+                                    <td>
+                                        {% if appointment.status.value == 'SCHEDULED' %}
+                                            <span class="badge bg-primary">Scheduled</span>
+                                        {% elif appointment.status.value == 'COMPLETED' %}
+                                            <span class="badge bg-success">Completed</span>
+                                        {% elif appointment.status.value == 'CANCELLED' %}
+                                            <span class="badge bg-danger">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge bg-warning">{{ appointment.status.value.replace('_', ' ').title() }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>${{ "%.2f"|format(appointment.fee_amount) }}</td>
+                                    <td>
+                                        <a href="{{ url_for('appointment.view_appointment', appointment_id=appointment.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No appointments found for this patient.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Billing History -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Billing History</h5>
+            </div>
+            <div class="card-body">
+                {% if billing_records %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Total Amount</th>
+                                    <th>Paid Amount</th>
+                                    <th>Outstanding</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for billing in billing_records %}
+                                <tr>
+                                    <td>{{ billing.billing_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        {% if billing.appointment %}
+                                            Appointment with Dr. {{ billing.appointment.doctor.user.username }}
+                                        {% else %}
+                                            General Billing
+                                        {% endif %}
+                                    </td>
+                                    <td>${{ "%.2f"|format(billing.total_amount) }}</td>
+                                    <td>${{ "%.2f"|format(billing.paid_amount) }}</td>
+                                    <td>${{ "%.2f"|format(billing.outstanding_balance) }}</td>
+                                    <td>
+                                        {% if billing.payment_status.value == 'PAID' %}
+                                            <span class="badge bg-success">Paid</span>
+                                        {% elif billing.payment_status.value == 'PARTIAL' %}
+                                            <span class="badge bg-warning">Partial</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Pending</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if billing.outstanding_balance > 0 %}
+                                            <a href="{{ url_for('reception.process_payment', billing_id=billing.id) }}" 
+                                               class="btn btn-sm btn-success">Pay</a>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No billing records found for this patient.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

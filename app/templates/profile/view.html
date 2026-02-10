@@ -1,0 +1,469 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>My Profile</h2>
+                <p class="lead">Manage your account information and settings</p>
+            </div>
+            <div>
+                <a href="{{ url_for('main.edit_profile') }}" class="btn btn-primary">
+                    <i class="fas fa-edit"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Basic Information -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-user"></i> Basic Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Username:</dt>
+                    <dd class="col-sm-8">{{ user.username }}</dd>
+                    
+                    <dt class="col-sm-4">Email:</dt>
+                    <dd class="col-sm-8">{{ user.email }}</dd>
+                    
+                    <dt class="col-sm-4">Role:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.role.value == 'ADMIN' %}
+                            <span class="badge bg-danger">Administrator</span>
+                        {% elif user.role.value == 'DOCTOR' %}
+                            <span class="badge bg-primary">Doctor</span>
+                        {% elif user.role.value == 'PATIENT' %}
+                            <span class="badge bg-success">Patient</span>
+                        {% elif user.role.value == 'RECEPTION_MANAGER' %}
+                            <span class="badge bg-info">Reception Manager</span>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Account Status:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-4">Approval Status:</dt>
+                    <dd class="col-sm-8">
+                        {% if user.approval_status.value == 'APPROVED' %}
+                            <span class="badge bg-success approval-status-badge status-approved">
+                                <i class="fas fa-check-circle"></i> Approved
+                            </span>
+                        {% elif user.approval_status.value == 'PENDING' %}
+                            <span class="badge bg-warning approval-status-badge status-pending">
+                                <i class="fas fa-clock"></i> Pending Approval
+                            </span>
+                        {% elif user.approval_status.value == 'REJECTED' %}
+                            <span class="badge bg-danger approval-status-badge status-rejected">
+                                <i class="fas fa-times-circle"></i> Rejected
+                            </span>
+                        {% endif %}
+                        {% if user.approved_by and user.approved_at %}
+                            <div class="approval-details">
+                                <div class="approval-meta">
+                                    <div class="meta-item">
+                                        <i class="fas fa-user"></i>
+                                        <span>Approved by <strong>{{ user.approver.username }}</strong></span>
+                                        <span class="badge bg-light text-dark creator-role">{{ user.approver.role.value.replace('_', ' ').title() }}</span>
+                                    </div>
+                                    <div class="meta-item">
+                                        <i class="fas fa-calendar"></i>
+                                        <span>on <strong>{{ user.approved_at.strftime('%B %d, %Y at %I:%M %p') }}</strong></span>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </dd>
+                    
+                    {% if user.creator %}
+                    <dt class="col-sm-4">Account Created By:</dt>
+                    <dd class="col-sm-8">
+                        <div class="creator-info">
+                            <i class="fas fa-user-plus"></i>
+                            <span class="creator-name">{{ user.creator.username }}</span>
+                            <span class="creator-role">{{ user.creator.role.value.replace('_', ' ').title() }}</span>
+                        </div>
+                    </dd>
+                    {% endif %}
+                    
+                    <dt class="col-sm-4">Member Since:</dt>
+                    <dd class="col-sm-8">{{ user.created_at.strftime('%B %d, %Y') }}</dd>
+                </dl>
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('main.edit_profile') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-edit"></i> Edit Basic Info
+                    </a>
+                    <a href="{{ url_for('main.change_password') }}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-key"></i> Change Password
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Role-Specific Information -->
+    <div class="col-md-6">
+        {% if user.role.value == 'DOCTOR' and user.doctor_profile %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-user-md"></i> Doctor Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Specialization:</dt>
+                    <dd class="col-sm-7">{{ user.doctor_profile.specialization or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">License Number:</dt>
+                    <dd class="col-sm-7">{{ user.doctor_profile.license_number or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Phone:</dt>
+                    <dd class="col-sm-7">{{ user.doctor_profile.phone or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Consultation Fee:</dt>
+                    <dd class="col-sm-7">₹{{ "%.2f"|format(user.doctor_profile.consultation_fee or 0) }}</dd>
+                </dl>
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('main.edit_role_profile') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-edit"></i> Edit Doctor Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Salary Information for Doctor -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-money-bill-wave"></i> Salary Information</h5>
+            </div>
+            <div class="card-body">
+                {% if salary_info %}
+                <dl class="row">
+                    <dt class="col-sm-5">Current Salary:</dt>
+                    <dd class="col-sm-7">₹{{ "%.2f"|format(salary_info.base_salary) }}</dd>
+                    
+                    <dt class="col-sm-5">Last Payment:</dt>
+                    <dd class="col-sm-7">
+                        {% if salary_info.payment_date %}
+                            {{ salary_info.payment_date.strftime('%B %d, %Y') }}
+                        {% else %}
+                            Not paid yet
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-5">Status:</dt>
+                    <dd class="col-sm-7">
+                        {% if salary_info.status.value == 'PAID' %}
+                            <span class="badge bg-success">Paid</span>
+                        {% else %}
+                            <span class="badge bg-warning">Pending</span>
+                        {% endif %}
+                    </dd>
+                </dl>
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('main.salary_history') }}" class="btn btn-outline-info btn-sm">
+                        <i class="fas fa-history"></i> View Salary History
+                    </a>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>No salary records found.</strong><br>
+                    Please contact the administrator to set up your salary records. Once created, you'll be able to view your salary information and payment history here.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        {% elif user.role.value == 'PATIENT' and user.patient_profile %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-procedures"></i> Patient Information</h5>
+            </div>
+            <div class="card-body">
+                <dl class="row">
+                    <dt class="col-sm-5">Date of Birth:</dt>
+                    <dd class="col-sm-7">
+                        {% if user.patient_profile.date_of_birth %}
+                            {{ user.patient_profile.date_of_birth.strftime('%B %d, %Y') }}
+                        {% else %}
+                            Not specified
+                        {% endif %}
+                    </dd>
+                    
+                    <dt class="col-sm-5">Gender:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.gender or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Phone:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.phone or 'Not specified' }}</dd>
+                    
+                    <dt class="col-sm-5">Emergency Contact:</dt>
+                    <dd class="col-sm-7">{{ user.patient_profile.emergency_contact or 'Not specified' }}</dd>
+                </dl>
+                
+                {% if user.patient_profile.address %}
+                <div class="mt-3">
+                    <h6>Address:</h6>
+                    <p class="text-muted">{{ user.patient_profile.address }}</p>
+                </div>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <a href="{{ url_for('main.edit_role_profile') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-edit"></i> Edit Patient Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        {% else %}
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-info-circle"></i> Additional Information</h5>
+            </div>
+            <div class="card-body">
+                {% if user.role.value == 'ADMIN' %}
+                    <p>As an administrator, you have full system access and management capabilities.</p>
+                    <ul>
+                        <li>Manage all users and their roles</li>
+                        <li>Access financial reports and analytics</li>
+                        <li>Configure system settings</li>
+                        <li>Monitor system activity</li>
+                    </ul>
+                {% elif user.role.value == 'RECEPTION_MANAGER' %}
+                    <p>As a reception manager, you handle front-desk operations and patient services.</p>
+                    <ul>
+                        <li>Manage patient appointments</li>
+                        <li>Process patient payments</li>
+                        <li>Handle patient inquiries</li>
+                        <li>Maintain patient records</li>
+                    </ul>
+                    
+                    <!-- Salary Information for Reception Manager -->
+                    {% if salary_info %}
+                    <div class="mt-4">
+                        <h6><i class="fas fa-money-bill-wave"></i> Salary Information</h6>
+                        <dl class="row">
+                            <dt class="col-sm-5">Current Salary:</dt>
+                            <dd class="col-sm-7">₹{{ "%.2f"|format(salary_info.base_salary) }}</dd>
+                            
+                            <dt class="col-sm-5">Last Payment:</dt>
+                            <dd class="col-sm-7">
+                                {% if salary_info.payment_date %}
+                                    {{ salary_info.payment_date.strftime('%B %d, %Y') }}
+                                {% else %}
+                                    Not paid yet
+                                {% endif %}
+                            </dd>
+                            
+                            <dt class="col-sm-5">Status:</dt>
+                            <dd class="col-sm-7">
+                                {% if salary_info.status.value == 'PAID' %}
+                                    <span class="badge bg-success">Paid</span>
+                                {% else %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% endif %}
+                            </dd>
+                        </dl>
+                        
+                        <div class="mt-3">
+                            <a href="{{ url_for('main.salary_history') }}" class="btn btn-outline-info btn-sm">
+                                <i class="fas fa-history"></i> View Salary History
+                            </a>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="mt-4">
+                        <h6><i class="fas fa-money-bill-wave"></i> Salary Information</h6>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>No salary records found.</strong><br>
+                            Please contact the administrator to set up your salary records. Once created, you'll be able to view your salary information and payment history here.
+                        </div>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p>No additional profile information is required for your role.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Medical History Section for Patients -->
+{% if user.role.value == 'PATIENT' and user.patient_profile and user.patient_profile.medical_history %}
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-notes-medical"></i> Medical History</h5>
+            </div>
+            <div class="card-body">
+                <div class="border p-3 bg-light">
+                    {{ user.patient_profile.medical_history|nl2br|safe }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Approval History Section -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-history"></i> Account Approval History</h5>
+            </div>
+            <div class="card-body">
+                {% set approval_history = user.get_approval_history() %}
+                {% if approval_history %}
+                <div class="table-responsive">
+                    <table class="table table-sm approval-history-table">
+                        <thead>
+                            <tr>
+                                <th><i class="fas fa-calendar"></i> Date & Time</th>
+                                <th><i class="fas fa-cog"></i> Action</th>
+                                <th><i class="fas fa-exchange-alt"></i> Status Change</th>
+                                <th><i class="fas fa-user"></i> Performed By</th>
+                                <th><i class="fas fa-comment"></i> Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in approval_history %}
+                            <tr>
+                                <td>
+                                    <small>{{ log.created_at.strftime('%b %d, %Y') }}<br>
+                                    {{ log.created_at.strftime('%I:%M %p') }}</small>
+                                </td>
+                                <td>
+                                    {% if log.action.value == 'CREATED' %}
+                                        <span class="action-badge action-created">
+                                            <i class="fas fa-plus"></i> Created
+                                        </span>
+                                    {% elif log.action.value == 'APPROVED' %}
+                                        <span class="action-badge action-approved">
+                                            <i class="fas fa-check"></i> Approved
+                                        </span>
+                                    {% elif log.action.value == 'REJECTED' %}
+                                        <span class="action-badge action-rejected">
+                                            <i class="fas fa-times"></i> Rejected
+                                        </span>
+                                    {% elif log.action.value == 'DISABLED' %}
+                                        <span class="action-badge action-disabled">
+                                            <i class="fas fa-ban"></i> Disabled
+                                        </span>
+                                    {% elif log.action.value == 'ENABLED' %}
+                                        <span class="action-badge action-enabled">
+                                            <i class="fas fa-check-circle"></i> Enabled
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.previous_status and log.new_status %}
+                                        <div class="status-transition">
+                                            <span class="badge bg-light text-dark">{{ log.previous_status }}</span>
+                                            <i class="fas fa-arrow-right"></i>
+                                            <span class="badge bg-light text-dark">{{ log.new_status }}</span>
+                                        </div>
+                                    {% elif log.new_status %}
+                                        <div class="status-transition">
+                                            <i class="fas fa-arrow-right"></i>
+                                            <span class="badge bg-light text-dark">{{ log.new_status }}</span>
+                                        </div>
+                                    {% else %}
+                                        <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.performer %}
+                                        <div class="creator-info">
+                                            <i class="fas fa-user"></i>
+                                            <span class="creator-name">{{ log.performer.username }}</span>
+                                            <span class="creator-role">{{ log.performer.role.value.replace('_', ' ').title() }}</span>
+                                        </div>
+                                    {% else %}
+                                        <div class="self-registered">
+                                            <i class="fas fa-robot"></i>
+                                            <span>System</span>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.reason %}
+                                        <small class="text-muted">{{ log.reason }}</small>
+                                    {% else %}
+                                        <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="approval-history-empty">
+                    <i class="fas fa-info-circle"></i>
+                    <p>No approval history available for your account.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('main.edit_profile') }}" class="btn btn-outline-primary w-100 mb-2">
+                            <i class="fas fa-user-edit"></i><br>
+                            <small>Edit Profile</small>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('main.change_password') }}" class="btn btn-outline-secondary w-100 mb-2">
+                            <i class="fas fa-key"></i><br>
+                            <small>Change Password</small>
+                        </a>
+                    </div>
+                    {% if user.role.value in ['DOCTOR', 'PATIENT'] %}
+                    <div class="col-md-3">
+                        <a href="{{ url_for('main.edit_role_profile') }}" class="btn btn-outline-info w-100 mb-2">
+                            <i class="fas fa-id-card"></i><br>
+                            <small>Update {{ user.role.value.title() }} Info</small>
+                        </a>
+                    </div>
+                    {% endif %}
+                    <div class="col-md-3">
+                        <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-success w-100 mb-2">
+                            <i class="fas fa-tachometer-alt"></i><br>
+                            <small>Go to Dashboard</small>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

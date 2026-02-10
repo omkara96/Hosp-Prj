@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2>Reception Dashboard</h2>
+        <p class="lead">Manage appointments, patient services, and billing</p>
+    </div>
+</div>
+
+<!-- Key Metrics Row -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Today's Appointments</h6>
+                        <h3 class="mb-0">{{ today_appointments|length }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-check fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Pending Payments</h6>
+                        <h3 class="mb-0">{{ pending_payments|length }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Today's Revenue</h6>
+                        <h3 class="mb-0">₹ {{ "%.2f"|format(today_revenue) }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Outstanding Balance</h6>
+                        <h3 class="mb-0">₹ {{ "%.2f"|format(outstanding_balance) }}</h3>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-credit-card fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions Row -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Appointments</h5>
+                <p class="card-text">Manage patient appointments</p>
+                <div class="btn-group-vertical w-100">
+                    <a href="{{ url_for('reception.appointments') }}" class="btn btn-primary mb-1">View All</a>
+                    <a href="{{ url_for('reception.book_appointment') }}" class="btn btn-outline-primary">Book New</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Patient Billing</h5>
+                <p class="card-text">Process payments and billing</p>
+                <div class="btn-group-vertical w-100">
+                    <a href="{{ url_for('reception.billing') }}" class="btn btn-primary mb-1">View Billing</a>
+                    <a href="{{ url_for('financial.billing_list') }}" class="btn btn-outline-primary mb-1">Create Bill</a>
+                    <a href="{{ url_for('reception.fix_billing') }}" class="btn btn-outline-warning">Fix Billing</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">User Management</h5>
+                <p class="card-text">Create and manage users</p>
+                <div class="btn-group-vertical w-100">
+                    <a href="{{ url_for('reception.patients') }}" class="btn btn-primary mb-1">View Patients</a>
+                    <a href="{{ url_for('reception.create_patient') }}" class="btn btn-outline-primary mb-1">Add Patient</a>
+                    <a href="{{ url_for('reception.create_doctor') }}" class="btn btn-outline-success">Add Doctor</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Reports</h5>
+                <p class="card-text">Generate daily reports</p>
+                <div class="btn-group-vertical w-100">
+                    <a href="{{ url_for('reception.reports') }}" class="btn btn-primary mb-1">View Reports</a>
+                    <a href="{{ url_for('financial.dashboard') }}" class="btn btn-outline-primary">Financial</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Today's Appointments -->
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Today's Appointments</h5>
+            </div>
+            <div class="card-body">
+                {% if today_appointments %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Patient</th>
+                                    <th>Doctor</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appointment in today_appointments %}
+                                <tr>
+                                    <td>{{ appointment.appointment_date.strftime('%H:%M') }}</td>
+                                    <td>{{ appointment.patient.user.username }}</td>
+                                    <td>Dr. {{ appointment.doctor.user.username }}</td>
+                                    <td>
+                                        <span class="badge bg-primary">{{ appointment.status.value.replace('_', ' ').title() }}</span>
+                                    </td>
+                                    <td>
+                                        <a href="{{ url_for('appointment.view_appointment', appointment_id=appointment.id) }}" 
+                                           class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted">No appointments scheduled for today.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Pending Payments -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Pending Payments</h5>
+            </div>
+            <div class="card-body">
+                {% if pending_payments %}
+                    <div class="list-group list-group-flush">
+                        {% for billing in pending_payments[:5] %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <h6 class="mb-1">{{ billing.patient.user.username }}</h6>
+                                <small class="text-muted">Due: ₹{{ "%.2f"|format(billing.outstanding_balance) }}</small>
+                            </div>
+                            <a href="{{ url_for('reception.process_payment', billing_id=billing.id) }}" 
+                               class="btn btn-sm btn-success">Pay</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if pending_payments|length > 5 %}
+                    <div class="text-center mt-2">
+                        <a href="{{ url_for('reception.billing') }}" class="btn btn-sm btn-outline-primary">View All</a>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-muted">No pending payments.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
